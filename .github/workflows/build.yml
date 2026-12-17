@@ -1,11 +1,13 @@
 # Compila la app de escritorio para Windows, macOS y Linux.
-# Al subir una etiqueta (git tag v2.0.0 && git push --tags) publica los archivos en "Releases",
-# que es de donde los descarga la página /descargar.
+# Cada vez que se sube código a "main" (o una etiqueta v*) publica los archivos en "Releases"
+# con la versión de app.py (VERSION = "x.y.z"); de ahí los descarga la página /descargar.
 name: Compilar app de escritorio
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+    paths-ignore: ["**.md"]
   workflow_dispatch:
 
 permissions:
@@ -79,13 +81,23 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          else echo "tag=v$(grep -oP '^VERSION\s*=\s*"\K[^"]+' app.py)" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/download-artifact@v4
         with:
           path: out
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          name: Estudio Video IA ${{ steps.v.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
           files: out/*

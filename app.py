@@ -98,7 +98,7 @@ def download_page():
 
 @app.get("/api/downloads")
 def downloads():
-    repo = os.environ.get("DOWNLOAD_REPO", "").strip()  # ej: usuario/estudio-video-ia
+    repo = os.environ.get("DOWNLOAD_REPO", "jonelpd/estudio-video-ia").strip()
     base = os.environ.get("DOWNLOAD_BASE_URL", "").rstrip("/") or (
         f"https://github.com/{repo}/releases/latest/download" if repo else "")
     files = {"windows": "EstudioVideoIA-Windows.zip", "mac": "EstudioVideoIA-macOS.zip", "linux": "EstudioVideoIA-Linux.tar.gz"}

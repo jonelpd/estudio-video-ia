@@ -37,8 +37,8 @@ Las voces neuronales (Edge TTS) son gratis y necesitan internet. Sin internet se
 
 ## 🖥️ App de escritorio (Windows / macOS / Linux)
 Los instaladores se compilan solos en GitHub (`.github/workflows/build.yml`):
-1. Sube este proyecto a un repositorio de GitHub.
-2. Crea una versión: `git tag v2.0.0 && git push --tags`.
+1. Cada vez que se sube código a `main`, GitHub compila las tres apps y publica la versión indicada en `app.py` (`VERSION = "2.0.0"` → release `v2.0.0`). Para una versión nueva, cambia ese número.
+2. Descarga directa: https://github.com/jonelpd/estudio-video-ia/releases/latest
 3. En ~15 min aparecen en *Releases*: `EstudioVideoIA-Windows.zip`, `EstudioVideoIA-macOS.zip`, `EstudioVideoIA-Linux.tar.gz` (FFmpeg incluido).
 Compilar a mano en tu equipo: `pip install pyinstaller pywebview && pyinstaller EstudioVideoIA.spec`.
 La app guarda tus videos en `~/EstudioVideoIA` (carpeta de tu usuario).
@@ -47,7 +47,7 @@ La app guarda tus videos en `~/EstudioVideoIA` (carpeta de tu usuario).
 ```
 docker build -t estudio-video-ia .
 docker run -p 8765:8765 -v estudio_datos:/data \
-  -e APP_PASSWORD=tu_contraseña -e DOWNLOAD_REPO=tu-usuario/estudio-video-ia \
+  -e APP_PASSWORD=tu_contraseña -e DOWNLOAD_REPO=jonelpd/estudio-video-ia \
   -e FAL_KEY=... -e ANTHROPIC_API_KEY=... estudio-video-ia
 ```
 Funciona en cualquier servicio que acepte Docker (Render, Railway, Fly.io, un VPS…), con un disco persistente montado en `/data`.
