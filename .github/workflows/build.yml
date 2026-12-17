@@ -39,24 +39,8 @@ jobs:
           pip install -r requirements.txt pyinstaller
           if [ "$RUNNER_OS" != "Linux" ]; then pip install pywebview; fi
 
-      - name: FFmpeg incluido (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          curl -L -o ff.zip https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip
-          unzip -q ff.zip && mkdir -p bin && cp ffmpeg-*/bin/ffmpeg.exe bin/
-
-      - name: FFmpeg incluido (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          curl -L -o ff.tar.xz https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz
-          tar xf ff.tar.xz && mkdir -p bin && cp ffmpeg-*/bin/ffmpeg bin/ && chmod +x bin/ffmpeg
-
-      - name: FFmpeg incluido (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          curl -L -o ff.zip https://evermeet.cx/ffmpeg/getrelease/zip
-          unzip -q ff.zip -d bin && chmod +x bin/ffmpeg
+      - name: FFmpeg incluido
+        run: python scripts/get_ffmpeg.py
 
       - name: Compilar
         run: pyinstaller --noconfirm EstudioVideoIA.spec
