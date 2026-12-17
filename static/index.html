@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudio Video IA</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">🎬 Estudio Video IA</div>
+  <nav id="tabs">
+    <button data-tab="ia" class="on">✨ Video IA Hiperrealista</button>
+    <button data-tab="estudio">Estudio IA</button>
+    <button data-tab="anim">Animación 2D/3D</button>
+    <button data-tab="reels">Editor de Reels</button>
+    <button data-tab="voz">Voz</button>
+    <button data-tab="canal">Mi Canal</button>
+    <button data-tab="biblio">Biblioteca</button>
+    <button data-tab="ajustes">Ajustes</button>
+  </nav>
+  <div id="status" class="pill"></div>
+  <a href="/descargar" target="_blank" id="dlBtn"><button class="primary">⬇️ Descargar app</button></a>
+</header>
+
+<main>
+<!-- ============================ ESTUDIO IA ============================ -->
+<section id="ia" class="tab on">
+  <div class="cols">
+    <div class="card">
+      <h2>✨ Video hiperrealista desde un prompt</h2>
+      <p class="muted">Describe la escena como se la contarías a un director de cine. La IA genera un video realista con movimiento, luz y sonido.</p>
+      <textarea id="iaPrompt" rows="5" placeholder="Ej: Una mujer camina bajo la lluvia por Tokio de noche, reflejos de neón en el asfalto, cámara la sigue en travelling, cinematográfico"></textarea>
+      <div class="row">
+        <button id="btnMejorar">🪄 Mejorar prompt con IA</button>
+        <span id="iaPromptMsg" class="muted"></span>
+      </div>
+      <details><summary class="muted">Prompt negativo (lo que NO quieres ver)</summary>
+        <input id="iaNeg" placeholder="blurry, distorted faces, text, watermark"></details>
+      <div class="grid2">
+        <label>Modelo <select id="iaModelo"></select></label>
+        <label id="iaEndpointBox" class="hidden">ID del modelo en fal.ai <input id="iaEndpoint" placeholder="kling/v4/text-to-video"></label>
+        <label>Formato <select id="iaFmt"><option value="16:9">16:9 Horizontal</option><option value="9:16">9:16 Vertical</option><option value="1:1">1:1 Cuadrado</option></select></label>
+        <label>Duración <select id="iaDur"></select></label>
+        <label>Calidad <select id="iaCal"></select></label>
+        <label class="switch" id="iaAudioBox"><input type="checkbox" id="iaAudio" checked> Sonido nativo generado por IA</label>
+      </div>
+      <p class="muted" id="iaModeloDesc"></p>
+      <button class="primary big" id="btnIA">🎥 Generar video hiperrealista</button>
+      <p class="warn" id="iaWarn"></p>
+      <div class="progress hidden" id="iaProg"><div></div><span></span></div>
+      <div id="iaRes"></div>
+    </div>
+    <div class="card">
+      <h3>Consejos para resultados de cine</h3>
+      <ul class="muted">
+        <li><b>Sujeto:</b> quién o qué, con detalles (edad, ropa, textura).</li>
+        <li><b>Acción:</b> una acción clara por clip.</li>
+        <li><b>Entorno y luz:</b> lugar, hora del día, “golden hour”, neón, niebla…</li>
+        <li><b>Cámara:</b> travelling, dron, primer plano, cámara en mano, 35mm.</li>
+        <li><b>Diálogo:</b> escríbelo entre comillas (Veo y Seedance generan voz).</li>
+        <li>Para un video largo con narración usa <b>Estudio IA</b> con la opción <i>Escenas hiperrealistas</i>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="estudio" class="tab">
+  <div class="cols">
+    <div class="card">
+      <h2>1. Tu idea</h2>
+      <div class="row">
+        <label class="switch"><input type="checkbox" id="modoComercial"> Modo comercial (webs y negocios)</label>
+      </div>
+      <div id="ideaBox">
+        <textarea id="idea" rows="3" placeholder="Ej: La historia secreta del Triángulo de las Bermudas"></textarea>
+      </div>
+      <div id="comercialBox" class="hidden grid2">
+        <input id="cNegocio" placeholder="Nombre del negocio">
+        <input id="cOferta" placeholder="Qué ofreces (producto/servicio)">
+        <input id="cPublico" placeholder="Público objetivo">
+        <input id="cCta" placeholder="Llamada a la acción (Ej: Pide tu cita hoy)">
+        <input id="cContacto" placeholder="Web / WhatsApp / dirección">
+        <label class="file">Logo <input type="file" id="cLogo" accept="image/*"></label>
+      </div>
+      <div class="row">
+        <div class="seg" id="formato"><button data-v="9:16" class="on">9:16 Vertical</button><button data-v="16:9">16:9 Horizontal</button></div>
+        <label>Duración <input type="range" id="duracion" min="15" max="180" step="5" value="45"> <b id="durLbl">45s</b></label>
+        <label class="switch"><input type="checkbox" id="investigar" checked> Investigar en la web</label>
+      </div>
+      <h3>Plantilla</h3>
+      <div id="plantillas" class="tpls"></div>
+      <button class="primary" id="btnGuion">✨ Generar guion con IA</button>
+      <span id="guionMsg" class="muted"></span>
+    </div>
+    <div class="card preview">
+      <h3>Vista previa en vivo</h3>
+      <img id="tplPreview" alt="">
+      <p class="muted" id="tplDesc"></p>
+    </div>
+  </div>
+
+  <div class="card hidden" id="editor">
+    <h2>2. Guion (puedes editarlo)</h2>
+    <div class="grid2">
+      <label>Título YouTube <input id="titulo"></label>
+      <label>Hashtags <input id="hashtags"></label>
+    </div>
+    <label>Descripción <textarea id="descripcion" rows="3"></textarea></label>
+    <details id="investBox" class="hidden"><summary>Notas de investigación</summary><pre id="invest"></pre></details>
+    <div id="escenas"></div>
+    <button id="addEscena">+ Añadir escena</button>
+
+    <h2>3. Voz, música y exportación</h2>
+    <div class="row">
+      <label>Voz <select id="voz"></select></label>
+      <label>Velocidad <input type="range" id="velocidad" min="-30" max="40" value="8"> <b id="velLbl">+8%</b></label>
+      <label class="switch"><input type="checkbox" id="musica" checked> Música de fondo</label>
+      <label class="file">Mi música <input type="file" id="musicaFile" accept="audio/*"></label>
+      <label class="switch"><input type="checkbox" id="subs" checked> Subtítulos cinéticos</label>
+    </div>
+    <div class="row hyper">
+      <label class="switch"><input type="checkbox" id="hiper"> ✨ Escenas hiperrealistas con IA (cada escena se genera como video real)</label>
+      <label>Modelo <select id="hiperModelo"></select></label>
+      <label>Calidad <select id="hiperCal"><option>1080p</option><option>720p</option><option>4k</option></select></label>
+    </div>
+    <div class="row">
+      <button id="btnGuardarGuion">💾 Guardar guion</button>
+      <button class="primary big" id="btnCrear">🎬 Crear video Full HD 60 FPS</button>
+    </div>
+    <div class="progress hidden" id="prog"><div></div><span></span></div>
+    <div id="resultado"></div>
+  </div>
+</section>
+
+<!-- ============================ ANIMACIÓN ============================ -->
+<section id="anim" class="tab">
+  <div class="cols">
+    <div class="card">
+      <h2>Generador de animaciones 2D / 3D</h2>
+      <label>Tipo <select id="aTipo"></select></label>
+      <div class="grid2">
+        <label>Texto principal <input id="aTexto" value="Tu Marca"></label>
+        <label>Subtítulo <input id="aSub" value="Creatividad sin límites"></label>
+        <label>Color fondo 1 <input type="color" id="aC1" value="#0b132b"></label>
+        <label>Color fondo 2 <input type="color" id="aC2" value="#3a0ca3"></label>
+        <label>Color acento <input type="color" id="aAcc" value="#4cc9f0"></label>
+        <label>Color texto <input type="color" id="aTxt" value="#ffffff"></label>
+        <label>Entrada del texto <select id="aEntrada"><option>pop</option><option>slam</option><option>slide</option><option>fade</option><option>glitch</option></select></label>
+        <label>Duración (s) <input type="number" id="aDur" value="6" min="2" max="60"></label>
+        <label>Formato <select id="aFmt"><option value="16:9">16:9</option><option value="9:16">9:16</option></select></label>
+        <label class="file">Logo <input type="file" id="aLogo" accept="image/*"></label>
+      </div>
+      <label class="switch"><input type="checkbox" id="aMusica" checked> Con música</label>
+      <button class="primary" id="btnAnim">⬇️ Exportar animación (Full HD 60 FPS)</button>
+      <div class="progress hidden" id="aProg"><div></div><span></span></div>
+      <div id="aRes"></div>
+    </div>
+    <div class="card preview">
+      <h3>Vista previa en vivo</h3>
+      <img id="animPreview" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- ============================ REELS ============================ -->
+<section id="reels" class="tab">
+  <div class="card">
+    <h2>Editor de Reels / Clips reales</h2>
+    <label class="drop" id="drop">📂 Arrastra aquí tus videos y fotos o haz clic
+      <input type="file" id="reelFiles" multiple accept="video/*,image/*">
+    </label>
+    <label>¿De qué trata? (opcional) <textarea id="reelContexto" rows="2" placeholder="Ej: Mi viaje a Cancún, tono emocionante"></textarea></label>
+    <button class="primary" id="btnAnalizar">🤖 La IA observa, ordena y escribe el guion</button>
+    <span id="reelMsg" class="muted"></span>
+    <div id="clips" class="clips"></div>
+  </div>
+  <div class="card">
+    <div class="grid2">
+      <label>Título <input id="rTitulo"></label>
+      <label>Hashtags <input id="rHashtags"></label>
+    </div>
+    <label>Descripción <textarea id="rDesc" rows="2"></textarea></label>
+    <div class="row">
+      <label>Formato <select id="rFmt"><option value="9:16">9:16</option><option value="16:9">16:9</option></select></label>
+      <label>Estilo de subtítulos <select id="rTpl"></select></label>
+      <label>Voz <select id="rVoz"></select></label>
+      <label>Audio original <input type="range" id="rOrig" min="0" max="100" value="35"></label>
+      <label class="switch"><input type="checkbox" id="rMusica" checked> Música</label>
+      <label class="file">Sonido/música propia <input type="file" id="rMusicaFile" accept="audio/*"></label>
+    </div>
+    <button class="primary big" id="btnReel">🎬 Crear Reel</button>
+    <div class="progress hidden" id="rProg"><div></div><span></span></div>
+    <div id="rRes"></div>
+  </div>
+</section>
+
+<!-- ============================ VOZ ============================ -->
+<section id="voz" class="tab">
+  <div class="cols">
+    <div class="card">
+      <h2>Voces neuronales naturales</h2>
+      <label>Voz <select id="vVoz"></select></label>
+      <label>Texto de prueba <textarea id="vTexto" rows="3">Hola, bienvenidos a mi canal. Hoy les traigo algo increíble.</textarea></label>
+      <label>Velocidad <input type="range" id="vVel" min="-30" max="40" value="0"></label>
+      <button class="primary" id="btnProbar">▶️ Escuchar</button>
+      <audio id="vAudio" controls class="hidden"></audio>
+      <p class="muted" id="vMsg"></p>
+    </div>
+    <div class="card">
+      <h2>🎙️ Clonar mi voz</h2>
+      <p class="muted">Sube 1 a 3 minutos de tu voz limpia (sin música). Necesita una clave de ElevenLabs en Ajustes.
+      Clona solo tu propia voz o una voz con permiso de su dueño.</p>
+      <label>Nombre <input id="cloneNombre" placeholder="Mi voz"></label>
+      <label class="file">Muestras de audio <input type="file" id="cloneFiles" multiple accept="audio/*"></label>
+      <label class="switch"><input type="checkbox" id="clonePermiso"> Confirmo que es mi voz o tengo permiso</label>
+      <button class="primary" id="btnClonar">Clonar voz</button>
+      <p class="muted" id="cloneMsg"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ CANAL ============================ -->
+<section id="canal" class="tab">
+  <div class="card">
+    <h2>Conexión con tu canal</h2>
+    <div class="row">
+      <input id="canalRef" placeholder="@tucanal o enlace del canal" style="flex:1">
+      <button class="primary" id="btnCanal">📊 Analizar</button>
+    </div>
+    <p class="muted" id="canalMsg"></p>
+    <div id="canalRes"></div>
+  </div>
+</section>
+
+<!-- ============================ BIBLIOTECA ============================ -->
+<section id="biblio" class="tab">
+  <div class="card">
+    <div class="seg" id="biblioSeg"><button data-v="videos" class="on">Videos</button><button data-v="guiones">Guiones</button></div>
+    <div id="biblioList" class="lib"></div>
+  </div>
+</section>
+
+<!-- ============================ AJUSTES ============================ -->
+<section id="ajustes" class="tab">
+  <div class="card narrow">
+    <h2>Ajustes</h2>
+    <label>Clave API de Claude (guiones, investigación, visión) <input id="kAnthropic" type="password" placeholder="sk-ant-..."></label>
+    <label>Clave API de fal.ai (videos hiperrealistas: Muse, Veo, Seedance) <input id="kFal" type="password" placeholder="xxxxxxxx:xxxxxxxx"></label>
+    <label>Clave API de ElevenLabs (clonación de voz) <input id="kEleven" type="password"></label>
+    <label>Clave API de YouTube Data v3 (análisis de canal) <input id="kYoutube" type="password"></label>
+    <label>Voz por defecto <select id="kVoz"></select></label>
+    <button class="primary" id="btnAjustes">Guardar</button>
+    <p class="muted">Las claves se guardan solo en tu PC (carpeta <code>datos/</code>). Deja un campo vacío para mantener la clave actual.</p>
+    <div id="ajustesEstado"></div>
+  </div>
+</section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

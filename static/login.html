@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · Estudio Video IA</title><link rel="stylesheet" href="/static/style.css"></head>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh">
+<form method="post" action="/login" class="card" style="width:340px">
+  <h2>🎬 Estudio Video IA</h2>
+  <label>Contraseña <input type="password" name="password" autofocus required></label>
+  <p class="warn" id="err"></p>
+  <button class="primary" style="width:100%">Entrar</button>
+  <p class="muted" style="margin-top:14px">¿Prefieres usarlo en tu PC? <a href="/descargar" style="color:#22d3ee">Descarga la app</a></p>
+</form>
+<script>if (location.search.includes("error")) document.getElementById("err").textContent = "Contraseña incorrecta";</script>
+</body></html>

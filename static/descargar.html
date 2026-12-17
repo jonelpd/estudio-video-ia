@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descargar · Estudio Video IA</title><link rel="stylesheet" href="/static/style.css">
+<style>
+.hero{text-align:center;padding:50px 20px 20px}.hero h1{font-size:40px;margin:0}
+.os{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;max-width:900px;margin:30px auto}
+.os .card{text-align:center}.os .ico{font-size:52px}.os .card.rec{border-color:var(--acc2)}
+.steps{max-width:900px;margin:auto}
+</style></head>
+<body>
+<div class="hero">
+  <h1>🎬 Estudio Video IA</h1>
+  <p class="muted">Videos hiperrealistas con IA, Shorts, Reels y animaciones 2D/3D. Úsalo en la web o instálalo en tu computadora.</p>
+  <p><a href="/"><button>🌐 Abrir versión web</button></a></p>
+  <p class="muted" id="ver"></p>
+</div>
+<div class="os" id="os"></div>
+<div class="card steps">
+  <h3>Instalación</h3>
+  <p><b>Windows:</b> descomprime el ZIP y abre <code>EstudioVideoIA.exe</code>. Si aparece “Windows protegió tu PC”, pulsa <i>Más información → Ejecutar de todas formas</i> (la app aún no está firmada).</p>
+  <p><b>macOS:</b> descomprime y arrastra <code>EstudioVideoIA.app</code> a Aplicaciones. La primera vez: clic derecho → <i>Abrir</i>.</p>
+  <p><b>Linux:</b> <code>tar xzf EstudioVideoIA-Linux.tar.gz && ./EstudioVideoIA/EstudioVideoIA</code></p>
+  <p class="muted">FFmpeg ya viene incluido. Tus videos se guardan en la carpeta <code>EstudioVideoIA</code> de tu usuario.</p>
+</div>
+<script>
+const OS = [
+  {id: "windows", n: "Windows", i: "🪟", f: "Windows 10/11 · 64 bits"},
+  {id: "mac", n: "macOS", i: "🍎", f: "macOS 12 o superior"},
+  {id: "linux", n: "Linux", i: "🐧", f: "Ubuntu, Debian, Fedora… · 64 bits"},
+];
+const ua = navigator.userAgent.toLowerCase();
+const mine = ua.includes("win") ? "windows" : ua.includes("mac") ? "mac" : "linux";
+fetch("/api/downloads").then(r => r.json()).then(d => {
+  document.getElementById("ver").textContent = "Versión " + d.version;
+  document.getElementById("os").innerHTML = OS.map(o => `<div class="card ${o.id === mine ? "rec" : ""}">
+    <div class="ico">${o.i}</div><h2>${o.n}</h2><p class="muted">${o.f}</p>
+    ${d.disponible ? `<a href="${d.enlaces[o.id]}"><button class="primary">⬇️ Descargar${o.id === mine ? " (recomendado)" : ""}</button></a>`
+                   : `<p class="warn">Aún no publicado</p>`}</div>`).join("");
+});
+</script>
+</body></html>

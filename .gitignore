@@ -1,0 +1,7 @@
+.venv/
+datos/
+biblioteca/
+__pycache__/
+build/
+dist/
+bin/
