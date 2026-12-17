@@ -63,8 +63,10 @@ async function init() {
   $("#iaModelo").innerHTML = mopts;
   $("#hiperModelo").innerHTML = AIMODELS.filter(m => m.id !== "personalizado").map(m => `<option value="${m.id}">${esc(m.nombre)}</option>`).join("");
   onModelChange();
+  const isLight = c => { const h = String(c).replace("#", ""); if (h.length < 6) return false;
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); return r * .299 + g * .587 + b * .114 > 160; };
   $("#plantillas").innerHTML = TEMPLATES.map(t =>
-    `<div class="tpl ${t.id === tpl ? "on" : ""}" data-id="${t.id}" style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[1]});color:${t.accent}">
+    `<div class="tpl ${t.id === tpl ? "on" : ""} ${isLight(t.bg[0]) ? "light" : ""}" data-id="${t.id}" style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[1]});color:${t.accent}">
       <b>${esc(t.nombre)}</b><small>${esc(t.desc)}</small></div>`).join("");
   $$(".tpl").forEach(d => d.onclick = () => { tpl = d.dataset.id; $$(".tpl").forEach(x => x.classList.toggle("on", x === d)); refreshTplPreview(); });
   const vopts = VOICES.map(v => `<option value="${v.id}">${esc(v.nombre)}</option>`).join("");

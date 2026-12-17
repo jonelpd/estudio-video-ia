@@ -35,7 +35,7 @@ button:disabled{opacity:.5;cursor:wait}
 .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
 .tpl{border:2px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;min-height:78px}
 .tpl.on{border-color:var(--acc2)}
-.tpl b{display:block}.tpl small{color:rgba(255,255,255,.8)}
+.tpl b{display:block}.tpl small{color:rgba(255,255,255,.8)}.tpl.light small{color:rgba(0,0,0,.65)}
 .preview img{width:100%;border-radius:10px;background:#000;min-height:200px;object-fit:contain;max-height:620px}
 .muted{color:var(--mut);font-size:13px}
 .hidden{display:none!important}
