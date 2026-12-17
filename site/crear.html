@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crear video hiperrealista · Estudio Video IA</title>
+<meta name="claude:search" content="Generador online de videos hiperrealistas con IA desde un prompt, usando la clave de fal.ai del propio usuario. Se escribe la escena, se elige modelo (Muse Video 2, Veo 3.1, Seedance 2.5), formato, duración y calidad, y el video aparece en la página para verlo y descargarlo. Incluye historial de videos y mejora de prompt.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+<link rel="stylesheet" href="style.css">
+<style>
+.wrap{max-width:1180px;margin:auto;padding:0 20px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 0}
+.top a{color:inherit;text-decoration:none}.top .brand{font-weight:800;font-size:20px}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+textarea#prompt{min-height:130px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.row2 label,.key label{display:block;font-size:14px;margin:10px 0 4px}
+select,input[type=password],input[type=text]{width:100%}
+.key{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.key>div{flex:1 1 260px}
+.bar{height:10px;border-radius:6px;background:#2a2f3a;overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8b5cf6,#3b82f6);transition:width .6s}
+video{width:100%;max-height:70vh;border-radius:12px;background:#000;display:block}
+.hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.hist .it{border:1px solid #2a2f3a;border-radius:10px;padding:6px;cursor:pointer;font-size:13px}
+.hist .it video{max-height:200px;pointer-events:none}
+.hist .it p{margin:6px 2px 2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.err{color:#f87171}.ok{color:#4ade80}
+details summary{cursor:pointer}
+.card a,.muted a{color:#a5b4fc}
+.big{font-size:17px;padding:12px 22px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style></head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="./">🎬 Estudio Video IA</a>
+    <a href="./#descargar"><button>⬇️ Descargar la app completa</button></a>
+  </div>
+
+  <div class="card" id="keyCard">
+    <h3 style="margin-top:0">🔑 Tu clave de fal.ai</h3>
+    <p class="muted">Los videos se generan con tu propia cuenta de <a href="https://fal.ai/dashboard/keys">fal.ai</a> (cada video consume tus créditos). La clave se guarda solo en este navegador y se envía únicamente a fal.ai.</p>
+    <div class="key">
+      <div><label for="falKey">Clave de fal.ai</label><input type="password" id="falKey" placeholder="xxxxxxxx-xxxx-...:xxxxxxxx" autocomplete="off"></div>
+      <button id="saveKey" class="primary">Guardar</button>
+      <button id="forgetKey">Olvidar claves</button>
+    </div>
+    <details style="margin-top:12px"><summary class="muted">Opcional: clave de Claude para mejorar prompts con IA</summary>
+      <div class="key"><div><label for="claudeKey">Clave de Anthropic (Claude)</label><input type="password" id="claudeKey" placeholder="sk-ant-..." autocomplete="off"></div></div>
+    </details>
+    <p id="keyMsg" class="muted"></p>
+  </div>
+
+  <div class="cols" style="margin-top:18px">
+    <div class="card">
+      <h3 style="margin-top:0">✨ Video hiperrealista desde un prompt</h3>
+      <p class="muted">Describe la escena como se la contarías a un director de cine.</p>
+      <textarea id="prompt" placeholder="Ej: Una mujer camina bajo la lluvia por Tokio de noche, reflejos de neón en el asfalto, cámara la sigue en travelling, cinematográfico"></textarea>
+      <div class="btns" style="margin-top:8px"><button id="enhance">🪄 Mejorar prompt</button></div>
+      <details style="margin-top:10px"><summary class="muted">Prompt negativo (lo que NO quieres ver)</summary>
+        <textarea id="negative" style="min-height:60px;margin-top:6px" placeholder="blurry, distorted faces, text, watermark"></textarea>
+      </details>
+      <div class="row2">
+        <div><label for="model">Modelo</label><select id="model"></select></div>
+        <div><label for="fmt">Formato</label><select id="fmt"><option value="9:16">9:16 Vertical (Shorts, Reels, TikTok)</option><option value="16:9">16:9 Horizontal (YouTube)</option></select></div>
+        <div><label for="dur">Duración (segundos)</label><select id="dur"></select></div>
+        <div><label for="qual">Calidad</label><select id="qual"></select></div>
+      </div>
+      <div id="customBox" hidden><label for="endpoint" style="display:block;font-size:14px;margin:10px 0 4px">ID del modelo en fal.ai</label><input type="text" id="endpoint" placeholder="ej: kling/v4/text-to-video"></div>
+      <p><label><input type="checkbox" id="audio" checked> Generar sonido</label></p>
+      <p id="mdesc" class="muted"></p>
+      <div class="btns"><button id="go" class="primary big">🎥 Generar video</button><button id="cancel" hidden>Dejar de esperar</button></div>
+      <div id="prog" hidden><div class="bar"><i id="barI"></i></div><p id="status" class="muted"></p></div>
+      <p id="msg"></p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">🎬 Resultado</h3>
+      <div id="result"><p class="muted">Aquí aparecerá tu video. Suele tardar entre 1 y 5 minutos según el modelo.</p></div>
+      <h3>Mis videos</h3>
+      <p class="muted" style="font-size:13px">Guardados en este navegador. Los enlaces de fal.ai pueden caducar: descarga los que quieras conservar.</p>
+      <div class="hist" id="hist"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin-top:0">¿Quieres más?</h3>
+    <p class="muted">La app de escritorio añade guion con IA, voces y clonación de voz, subtítulos animados, 6 plantillas, escenas hiperrealistas unidas en un solo video con narración, editor de Reels, animación 2D/3D y biblioteca local. <a href="./#descargar">Descárgala gratis</a>.</p>
+  </div>
+</div>
+
+<script>
+{
+const QUEUE = "https://queue.fal.run";
+const MODELS = {
+  muse2: {n: "Muse Video 2 (Meta)", ep: "meta/muse-video-2/text-to-video", d: "Hiperrealista, 4–30 s, 720p. Ideal para escenas con personas y diálogos.", dur: range(4, 30), q: ["720p"], audio: false},
+  veo31: {n: "Veo 3.1 (Google)", ep: "fal-ai/veo3.1", d: "Calidad cinematográfica con sonido nativo, 4/6/8 s, hasta 4K.", dur: [4, 6, 8], q: ["720p", "1080p", "4k"], audio: true},
+  seedance25: {n: "Seedance 2.5 (ByteDance)", ep: "bytedance/seedance-2.5/us/text-to-video", d: "Cinematográfico con audio sincronizado, 4–30 s, hasta 4K.", dur: range(4, 30), q: ["480p", "720p", "1080p", "4k"], audio: true},
+  custom: {n: "Otro modelo de fal.ai (escribe su ID)", ep: "", d: "Cualquier modelo text-to-video de fal.ai. Se envían prompt, aspect_ratio y duration.", dur: range(3, 30), q: ["720p", "1080p"], audio: false},
+};
+function range(a, b) { const r = []; for (let i = a; i <= b; i++) r.push(i); return r; }
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("evia_" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("evia_" + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem("evia_" + k); } catch {} },
+};
+
+// ---- claves ----
+$("falKey").value = store.get("fal", "");
+$("claudeKey").value = store.get("claude", "");
+const keyState = () => { $("keyMsg").innerHTML = store.get("fal", "") ? '<span class="ok">✓ Clave de fal.ai guardada en este navegador.</span>' : 'Crea una clave gratis en <a href="https://fal.ai/dashboard/keys">fal.ai/dashboard/keys</a> y pégala aquí.'; };
+$("saveKey").onclick = () => { store.set("fal", $("falKey").value.trim()); store.set("claude", $("claudeKey").value.trim()); keyState(); };
+$("claudeKey").onchange = () => store.set("claude", $("claudeKey").value.trim());
+$("forgetKey").onclick = () => { store.del("fal"); store.del("claude"); $("falKey").value = ""; $("claudeKey").value = ""; keyState(); };
+keyState();
+
+// ---- modelo ----
+$("model").innerHTML = Object.entries(MODELS).map(([id, m]) => `<option value="${id}">${esc(m.n)}</option>`).join("");
+function onModel() {
+  const m = MODELS[$("model").value], prevD = +$("dur").value || 8, prevQ = $("qual").value;
+  $("dur").innerHTML = m.dur.map(d => `<option>${d}</option>`).join("");
+  $("dur").value = m.dur.reduce((a, b) => Math.abs(b - prevD) < Math.abs(a - prevD) ? b : a);
+  $("qual").innerHTML = m.q.map(q => `<option>${q}</option>`).join("");
+  if (m.q.includes(prevQ)) $("qual").value = prevQ; else if (m.q.includes("1080p")) $("qual").value = "1080p";
+  $("audio").parentElement.hidden = !m.audio;
+  $("customBox").hidden = $("model").value !== "custom";
+  $("mdesc").textContent = m.d;
+}
+$("model").onchange = onModel;
+onModel();
+
+function buildInput(id, prompt, fmt, d, q, audio, neg) {
+  if (id === "muse2") return {prompt, duration: d, aspect_ratio: fmt, resolution: q};
+  if (id === "veo31") { const b = {prompt, duration: d + "s", aspect_ratio: fmt, resolution: q, generate_audio: audio}; if (neg) b.negative_prompt = neg; return b; }
+  if (id === "seedance25") return {prompt, duration: String(d), aspect_ratio: fmt, resolution: q, generate_audio: audio};
+  return {prompt, aspect_ratio: fmt, duration: d};
+}
+
+// ---- mejorar prompt ----
+const PROMPT_SYSTEM = `Eres director de fotografía y experto en prompts para modelos de video hiperrealista (Veo, Muse, Seedance). Conviertes una idea en un prompt cinematográfico detallado EN INGLÉS: sujeto y apariencia, acción concreta, entorno, hora y luz, lente y encuadre, movimiento de cámara, textura fotográfica realista (35mm, film grain sutil, profundidad de campo), sonido ambiente si aplica. Si hay diálogo, escríbelo entre comillas en el idioma original. Sin texto ni logos en pantalla. Respondes SOLO con JSON: {"prompt": "...", "negativo": "..."}`;
+$("enhance").onclick = async () => {
+  const idea = $("prompt").value.trim();
+  if (!idea) return msg("Escribe primero una idea.", true);
+  const fmt = $("fmt").value, key = store.get("claude", "") || $("claudeKey").value.trim();
+  if (!key) {
+    $("prompt").value = `${idea}. Photorealistic, cinematic lighting, shot on 35mm lens, shallow depth of field, natural skin textures, smooth camera movement, ultra detailed, ${fmt === "9:16" ? "vertical framing" : "widescreen framing"}.`;
+    if (!$("negative").value) $("negative").value = "blurry, distorted faces, extra fingers, text, watermark, cartoon";
+    return msg("Mejora básica aplicada. Añade tu clave de Claude (opcional) para prompts de director.");
+  }
+  $("enhance").disabled = true; msg("Mejorando prompt con Claude…");
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {"content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true"},
+      body: JSON.stringify({model: "claude-opus-5-5", max_tokens: 1500, system: PROMPT_SYSTEM,
+        messages: [{role: "user", content: `Idea: ${idea}\nFormato: ${fmt}\nDuración: ${$("dur").value} segundos`}]}),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error?.message || r.status);
+    const text = (d.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+    const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    if (j.prompt) $("prompt").value = j.prompt;
+    if (j.negativo) $("negative").value = j.negativo;
+    msg("Prompt mejorado ✓");
+  } catch (e) { msg("No se pudo mejorar el prompt: " + e.message, true); }
+  $("enhance").disabled = false;
+};
+
+// ---- generación ----
+const msg = (t, bad) => { $("msg").className = bad ? "err" : "muted"; $("msg").textContent = t; };
+const prog = (p, t) => { $("prog").hidden = false; $("barI").style.width = Math.round(p * 100) + "%"; $("status").textContent = t; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let waiting = null;
+
+async function fal(url, opts = {}) {
+  const key = store.get("fal", "");
+  const r = await fetch(url, {...opts, headers: {"Authorization": "Key " + key, "Content-Type": "application/json"}});
+  const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = {raw: t}; }
+  if (!r.ok) {
+    const detail = typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail || d).slice(0, 300);
+    throw new Error(r.status === 401 || r.status === 403 ? "fal.ai no aceptó la clave (" + r.status + "). Revisa tu clave y tu saldo." : `fal.ai (${r.status}): ${detail}`);
+  }
+  return d;
+}
+
+$("go").onclick = async () => {
+  if (waiting) return;
+  if (!store.get("fal", "")) { if ($("falKey").value.trim()) $("saveKey").onclick(); else return msg("Primero guarda tu clave de fal.ai (arriba).", true); }
+  const prompt = $("prompt").value.trim();
+  if (!prompt) return msg("Escribe el prompt de tu video.", true);
+  const id = $("model").value, m = MODELS[id];
+  const ep = id === "custom" ? $("endpoint").value.trim().replace(/^\/+|\/+$/g, "") : m.ep;
+  if (!ep) return msg("Escribe el ID del modelo de fal.ai.", true);
+  const body = buildInput(id, prompt, $("fmt").value, +$("dur").value, $("qual").value, $("audio").checked && m.audio, $("negative").value.trim());
+  msg(""); prog(0.02, "Enviando a " + m.n + "…");
+  try {
+    const sub = await fal(`${QUEUE}/${ep}`, {method: "POST", body: JSON.stringify(body)});
+    const job = {status_url: sub.status_url, response_url: sub.response_url, model: m.n, prompt, fmt: $("fmt").value, t0: Date.now()};
+    store.set("pending", job);
+    await follow(job);
+  } catch (e) { fail(e); }
+};
+
+async function follow(job) {
+  waiting = job; $("go").disabled = true; $("cancel").hidden = false;
+  try {
+    while (waiting === job) {
+      const st = await fal(job.status_url);
+      const el = (Date.now() - job.t0) / 1000;
+      if (st.status === "COMPLETED") break;
+      if (st.status === "IN_QUEUE") prog(Math.min(0.1, 0.03 + el / 600), `En cola en ${job.model} (posición ${st.queue_position ?? "?"})`);
+      else prog(Math.min(0.92, 0.1 + el / 300), `Generando con ${job.model}… ${Math.floor(el / 60)}:${String(Math.floor(el % 60)).padStart(2, "0")}`);
+      if (el > 3600) throw new Error("La generación tardó demasiado.");
+      await sleep(4000);
+    }
+    if (waiting !== job) return;
+    const data = await fal(job.response_url);
+    const v = data.video || (data.videos || [])[0];
+    const url = v && (v.url || v);
+    if (!url || typeof url !== "string") throw new Error("Respuesta inesperada de fal.ai: " + JSON.stringify(data).slice(0, 200));
+    prog(1, "¡Listo!");
+    const item = {url, prompt: job.prompt, model: job.model, fmt: job.fmt, at: new Date().toLocaleString()};
+    const h = store.get("hist", []); h.unshift(item); store.set("hist", h.slice(0, 30));
+    store.del("pending"); show(item); renderHist(); msg("Video generado ✓");
+  } catch (e) { fail(e); }
+  finally { if (waiting === job) waiting = null; $("go").disabled = false; $("cancel").hidden = true; }
+}
+function fail(e) {
+  store.del("pending"); waiting = null; $("go").disabled = false; $("cancel").hidden = true; $("prog").hidden = true;
+  msg(e.message === "Failed to fetch" ? "No se pudo conectar con fal.ai. Revisa tu conexión e inténtalo de nuevo." : e.message, true);
+}
+$("cancel").onclick = () => { waiting = null; store.del("pending"); $("go").disabled = false; $("cancel").hidden = true; $("prog").hidden = true; msg("Dejaste de esperar. Si el video se termina, fal.ai igualmente lo cobra."); };
+
+function show(it) {
+  $("result").innerHTML = `<video src="${esc(it.url)}" controls autoplay loop playsinline></video>
+    <p class="muted" style="font-size:13px">${esc(it.model)} · ${esc(it.fmt)} · ${esc(it.at)}</p>
+    <p style="font-size:14px">${esc(it.prompt)}</p>
+    <div class="btns"><a href="${esc(it.url)}" target="_blank" rel="noopener"><button class="primary">⬇️ Abrir / descargar MP4</button></a><button id="reuse">↺ Usar este prompt</button></div>`;
+  $("reuse").onclick = () => { $("prompt").value = it.prompt; scrollTo({top: 0, behavior: "smooth"}); };
+}
+function renderHist() {
+  const h = store.get("hist", []);
+  $("hist").innerHTML = h.length ? h.map((it, i) => `<div class="it" data-i="${i}"><video src="${esc(it.url)}#t=0.5" muted preload="metadata"></video><p>${esc(it.prompt)}</p></div>`).join("") : '<p class="muted">Aún no has creado videos.</p>';
+  $("hist").querySelectorAll(".it").forEach(d => d.onclick = () => show(store.get("hist", [])[+d.dataset.i]));
+}
+renderHist();
+const pend = store.get("pending", null);
+if (pend && pend.status_url) { msg("Retomando el video que estaba en proceso…"); follow(pend); }
+}
+</script>
+</body></html>

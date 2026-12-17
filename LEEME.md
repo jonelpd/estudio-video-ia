@@ -35,6 +35,11 @@ Las voces neuronales (Edge TTS) son gratis y necesitan internet. Sin internet se
 - **Mi Canal:** métricas (promedios, engagement, Shorts vs largos, palabras ganadoras), canales similares e ideas listas para producir en un clic.
 - **Biblioteca local:** cada video en `biblioteca/<fecha>_<título>/` con `video.mp4`, `miniatura.jpg`, `youtube.txt` (título, descripción, hashtags), `guion.txt` y `proyecto.json`. Los guiones guardados están en `biblioteca/_guiones/`.
 
+## 🌐 Web pública (GitHub Pages)
+- Inicio y descargas: https://jonelpd.github.io/estudio-video-ia/
+- Generador online de video hiperrealista: https://jonelpd.github.io/estudio-video-ia/crear.html — cada visitante usa su propia clave de fal.ai (y opcionalmente de Claude), que se guarda solo en su navegador.
+- La carpeta `site/` se publica sola con `.github/workflows/pages.yml` en cada cambio.
+
 ## 🖥️ App de escritorio (Windows / macOS / Linux)
 Los instaladores se compilan solos en GitHub (`.github/workflows/build.yml`):
 1. Cada vez que se sube código a `main`, GitHub compila las tres apps y publica la versión indicada en `app.py` (`VERSION = "2.0.0"` → release `v2.0.0`). Para una versión nueva, cambia ese número.
