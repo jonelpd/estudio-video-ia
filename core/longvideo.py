@@ -94,7 +94,8 @@ def make_long_video(p: dict, progress=lambda x, m: None) -> dict:
     gen_len = min([d for d in mdl["duraciones"] if d >= L] or [mdl["duraciones"][-1]])
     fmt = p.get("formato", "16:9")
     W, H = dims(fmt)
-    native = bool(p.get("audio", True)) and mdl["audio"]
+    native = bool(p.get("audio", True)) and mdl["audio"]  # pedir audio al modelo (si tiene esa opción)
+    keep_audio = bool(p.get("audio", True))  # conservar el sonido que traiga el clip (Muse lo trae siempre)
 
     job_id = Path(p.get("id") or time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]).name
     work = jobs_dir() / job_id
@@ -152,7 +153,7 @@ def make_long_video(p: dict, progress=lambda x, m: None) -> dict:
         progress(0.7 + 0.12 * k / len(ok), f"Preparando escena {k + 1}/{len(ok)} a {W}×{H} {FPS} FPS")
         n = work / f"n{i:04d}.mp4"
         if not n.exists():
-            _normalize(work / f"clip{i:04d}.mp4", L, W, H, n, native)
+            _normalize(work / f"clip{i:04d}.mp4", L, W, H, n, keep_audio)
         parts.append(n)
     lst = work / "lista.txt"
     lst.write_text("".join(f"file '{x.name}'\n" for x in parts), encoding="utf-8")
@@ -203,7 +204,7 @@ def make_long_video(p: dict, progress=lambda x, m: None) -> dict:
         cfg = dict(templates.get(p.get("plantilla_musica", "documental"))["musica"])
         voice.write_wav(work / "musica.wav", audio.music(min(total, 96), cfg))
         inputs += ["-stream_loop", "-1", "-i", "musica.wav"]
-        vol = 0.16 if narrate else 0.3 if not native else 0.12
+        vol = 0.16 if narrate else 0.12 if keep_audio else 0.3
         filt.append(f"[{idx}:a]aformat=channel_layouts=stereo,volume={vol}[m0]")
         if narr:
             filt.append("[m0][sc]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=500[m]")

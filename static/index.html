@@ -59,9 +59,43 @@
         <li><b>Entorno y luz:</b> lugar, hora del día, “golden hour”, neón, niebla…</li>
         <li><b>Cámara:</b> travelling, dron, primer plano, cámara en mano, 35mm.</li>
         <li><b>Diálogo:</b> escríbelo entre comillas (Veo y Seedance generan voz).</li>
-        <li>Para un video largo con narración usa <b>Estudio IA</b> con la opción <i>Escenas hiperrealistas</i>.</li>
+        <li>¿Más de 30 segundos? Usa <b>Video largo</b> aquí abajo: hasta 30 minutos.</li>
       </ul>
     </div>
+  </div>
+
+  <div class="card" id="largo">
+    <h2>🎞️ Video largo con IA (hasta 30 minutos)</h2>
+    <p class="muted">Ningún modelo genera más de ~30 s seguidos, así que la IA divide tu idea en escenas, genera un clip por escena y los une en un solo video con narración, música y subtítulos. Si algo falla, puedes reanudar: las escenas ya hechas no se vuelven a pagar.</p>
+    <textarea id="lIdea" rows="3" placeholder="Ej: Documental sobre los volcanes de Islandia: cómo se forman, las erupciones recientes y la vida de la gente que vive junto a ellos"></textarea>
+    <div class="grid2">
+      <label>Duración total <select id="lTotal">
+        <option value="60">1 minuto</option><option value="120">2 minutos</option><option value="180" selected>3 minutos</option>
+        <option value="300">5 minutos</option><option value="600">10 minutos</option><option value="900">15 minutos</option>
+        <option value="1200">20 minutos</option><option value="1800">30 minutos</option></select></label>
+      <label>Segundos por escena <select id="lEscena"></select></label>
+      <label>Modelo <select id="lModelo"></select></label>
+      <label>Calidad <select id="lCal"></select></label>
+      <label>Formato <select id="lFmt"><option value="16:9">16:9 Horizontal (YouTube)</option><option value="9:16">9:16 Vertical</option></select></label>
+      <label>Voz del narrador <select id="lVoz"></select></label>
+      <label class="switch"><input type="checkbox" id="lNarr" checked> Narración</label>
+      <label class="switch" id="lAudioBox"><input type="checkbox" id="lAudio" checked> Sonido propio de los clips (ambiente, efectos)</label>
+      <label class="switch"><input type="checkbox" id="lMusica" checked> Música de fondo</label>
+      <label class="switch"><input type="checkbox" id="lSubs" checked> Subtítulos</label>
+    </div>
+    <p id="lCoste" class="warn"></p>
+    <button class="primary" id="btnLPlan">1️⃣ Planificar escenas</button>
+    <div class="progress hidden" id="lPlanProg"><div></div><span></span></div>
+    <div id="lPlan" class="hidden">
+      <p id="lPlanAviso" class="warn"></p>
+      <label>Título <input id="lTitulo"></label>
+      <label>Biblia visual (se añade a cada escena para que personajes y estilo no cambien) <textarea id="lBiblia" rows="2"></textarea></label>
+      <details open><summary id="lEscCount" class="muted"></summary><div id="lEscenas"></div></details>
+      <button class="primary big" id="btnLGo">2️⃣ Generar video largo</button>
+    </div>
+    <div class="progress hidden" id="lProg"><div></div><span></span></div>
+    <div id="lRes"></div>
+    <div id="lPend"></div>
   </div>
 </section>
 

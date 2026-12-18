@@ -63,6 +63,8 @@ async function init() {
   $("#iaModelo").innerHTML = mopts;
   $("#hiperModelo").innerHTML = AIMODELS.filter(m => m.id !== "personalizado").map(m => `<option value="${m.id}">${esc(m.nombre)}</option>`).join("");
   onModelChange();
+  $("#lModelo").innerHTML = AIMODELS.filter(m => m.id !== "personalizado").map(m => `<option value="${m.id}">${esc(m.nombre)}</option>`).join("");
+  onLongModel(); loadPending();
   const isLight = c => { const h = String(c).replace("#", ""); if (h.length < 6) return false;
     const [r, g, b] = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); return r * .299 + g * .587 + b * .114 > 160; };
   $("#plantillas").innerHTML = TEMPLATES.map(t =>
@@ -70,7 +72,7 @@ async function init() {
       <b>${esc(t.nombre)}</b><small>${esc(t.desc)}</small></div>`).join("");
   $$(".tpl").forEach(d => d.onclick = () => { tpl = d.dataset.id; $$(".tpl").forEach(x => x.classList.toggle("on", x === d)); refreshTplPreview(); });
   const vopts = VOICES.map(v => `<option value="${v.id}">${esc(v.nombre)}</option>`).join("");
-  ["#voz", "#rVoz", "#vVoz", "#kVoz"].forEach(s => { $(s).innerHTML = vopts; $(s).value = CFG.default_voice; });
+  ["#voz", "#rVoz", "#vVoz", "#kVoz", "#lVoz"].forEach(s => { $(s).innerHTML = vopts; $(s).value = CFG.default_voice; });
   $("#rTpl").innerHTML = TEMPLATES.map(t => `<option value="${t.id}">${esc(t.nombre)}</option>`).join("");
   $("#aTipo").innerHTML = anims.map(a => `<option value="${a.id}">${a.dim} · ${esc(a.nombre)}</option>`).join("");
   $("#canalRef").value = CFG.youtube_channel || "";
@@ -256,6 +258,106 @@ $("#btnIA").onclick = async () => {
   } catch (e) { $("#btnIA").disabled = false; alert(e.message); }
 };
 
+// ------------------------------------------------------------ VIDEO LARGO (hasta 30 min)
+let LPLAN = null;
+const fmtMin = s => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? " " + (s % 60) + " s" : ""}` : `${s} s`;
+function longModel() { return AIMODELS.find(x => x.id === $("#lModelo").value) || AIMODELS[0]; }
+function onLongModel() {
+  const m = longModel(); if (!m) return;
+  const prev = +$("#lEscena").value || 10, prevQ = $("#lCal").value;
+  const opts = m.duraciones.filter(d => [4, 5, 6, 8, 10, 12, 15, 20, 30].includes(d));
+  $("#lEscena").innerHTML = opts.map(d => `<option>${d}</option>`).join("");
+  $("#lEscena").value = opts.reduce((a, b) => Math.abs(b - prev) < Math.abs(a - prev) ? b : a);
+  $("#lCal").innerHTML = m.calidades.map(c => `<option>${c}</option>`).join("");
+  $("#lCal").value = m.calidades.includes(prevQ) ? prevQ : m.calidades.includes("720p") ? "720p" : m.calidades[0];
+  if (LPLAN) resetLongPlan();
+  longCost();
+}
+function resetLongPlan() { LPLAN = null; $("#lPlan").classList.add("hidden"); }
+function longCost() {
+  const m = longModel(); if (!m) return null;
+  const n = LPLAN ? $$("#lEscenas .lp").filter(t => t.value.trim()).length : Math.max(1, Math.round(+$("#lTotal").value / +$("#lEscena").value));
+  const secs = n * +$("#lEscena").value;
+  let pps = m.precios[$("#lCal").value] ?? m.precios["*"];
+  if (Array.isArray(pps)) pps = ($("#lAudio").checked && m.audio) ? pps[1] : pps[0];
+  const usd = pps ? (pps * secs).toFixed(2) : null;
+  $("#lCoste").textContent = `${n} escenas · ${fmtMin(secs)} de video generado con IA · ` +
+    (usd ? `coste aproximado en fal.ai: ${usd} USD` : "consulta el precio en fal.ai") + ".";
+  return {n, secs, usd};
+}
+$("#lModelo").addEventListener("change", onLongModel);
+$("#lTotal").addEventListener("change", () => { resetLongPlan(); longCost(); });
+$("#lEscena").addEventListener("change", () => { resetLongPlan(); longCost(); });
+$("#lCal").addEventListener("change", longCost);
+$("#lAudio").addEventListener("change", longCost);
+
+$("#btnLPlan").onclick = async () => {
+  const idea = $("#lIdea").value.trim();
+  if (!idea) return alert("Escribe la idea del video");
+  $("#btnLPlan").disabled = true;
+  try {
+    const {job} = await api("/api/long/plan", {method: "POST", body: {idea, segundos: +$("#lTotal").value,
+      duracion_escena: +$("#lEscena").value, formato: $("#lFmt").value, narracion: $("#lNarr").checked}});
+    follow(job, $("#lPlanProg"), plan => { $("#btnLPlan").disabled = false; showLongPlan(plan); },
+      () => { $("#btnLPlan").disabled = false; });
+  } catch (e) { $("#btnLPlan").disabled = false; alert(e.message); }
+};
+function showLongPlan(plan) {
+  LPLAN = plan;
+  $("#lPlan").classList.remove("hidden");
+  $("#lPlanAviso").textContent = plan.aviso || "";
+  $("#lTitulo").value = plan.titulo || "";
+  $("#lBiblia").value = plan.biblia || "";
+  $("#lEscCount").textContent = `${plan.escenas.length} escenas (puedes editarlas)`;
+  $("#lEscenas").innerHTML = plan.escenas.map((e, i) => `<div class="lscene"><b>Escena ${i + 1}</b>
+    <label>🎥 Prompt<textarea class="lp" rows="2">${esc(e.prompt)}</textarea></label>
+    <label>🎙️ Narración<textarea class="ln" rows="2">${esc(e.narracion)}</textarea></label></div>`).join("");
+  $$("#lEscenas .lp").forEach(t => t.addEventListener("change", longCost));
+  longCost();
+}
+function readLongPlan() {
+  const ps = $$("#lEscenas .lp"), ns = $$("#lEscenas .ln");
+  return {...LPLAN, titulo: $("#lTitulo").value, biblia: $("#lBiblia").value,
+    escenas: ps.map((t, i) => ({prompt: t.value.trim(), narracion: ns[i].value.trim()})).filter(e => e.prompt)};
+}
+$("#btnLGo").onclick = async () => {
+  if (!CFG.fal_activo) return alert("Añade tu clave de fal.ai en Ajustes");
+  const plan = readLongPlan(), c = longCost();
+  if (!plan.escenas.length) return alert("No hay escenas");
+  if (!confirm(`Se generarán ${plan.escenas.length} clips con IA (${fmtMin(c.secs)}).` +
+    (c.usd ? `\nCoste aproximado en tu cuenta de fal.ai: ${c.usd} USD.` : "") +
+    `\nPuede tardar bastante. Si se interrumpe, podrás reanudarlo sin pagar de nuevo lo ya hecho.\n\n¿Continuar?`)) return;
+  const p = {...plan, modelo: $("#lModelo").value, calidad: $("#lCal").value, formato: $("#lFmt").value,
+    duracion_escena: +$("#lEscena").value, audio: $("#lAudio").checked, voz: $("#lVoz").value,
+    musica: $("#lMusica").checked, subtitulos: $("#lSubs").checked};
+  runLong("/api/render/long", p, plan);
+};
+async function runLong(url, body, meta) {
+  $("#btnLGo").disabled = true; $("#lRes").innerHTML = "";
+  try {
+    const {job} = await api(url, {method: "POST", body});
+    follow(job, $("#lProg"), r => {
+      $("#btnLGo").disabled = false; loadPending();
+      showResult($("#lRes"), r, {titulo: meta.titulo || r.carpeta, descripcion: meta.descripcion || "", hashtags: meta.hashtags || []});
+      if (r.omitidas) $("#lRes").insertAdjacentHTML("afterbegin", `<p class="warn">Se omitieron ${r.omitidas} escenas que fallaron.</p>`);
+    }, () => { $("#btnLGo").disabled = false; loadPending(); });
+  } catch (e) { $("#btnLGo").disabled = false; alert(e.message); }
+}
+async function loadPending() {
+  const list = await api("/api/long/pending").catch(() => []);
+  $("#lPend").innerHTML = list.length ? `<h3>Proyectos largos sin terminar</h3>` + list.map(j => `<div class="row pend">
+    <span><b>${esc(j.titulo || j.id)}</b> · ${j.hechas}/${j.escenas} escenas hechas · ${esc(j.creado)}</span>
+    <button data-resume="${esc(j.id)}">▶️ Reanudar</button>
+    ${j.hechas ? `<button data-join="${esc(j.id)}">🧩 Unir lo que hay</button>` : ""}
+    <button data-borrar="${esc(j.id)}">🗑️ Borrar</button></div>`).join("") : "";
+  $$("#lPend [data-resume]").forEach(b => b.onclick = () => runLong(`/api/long/resume/${b.dataset.resume}`, {}, {}));
+  $$("#lPend [data-join]").forEach(b => b.onclick = () => runLong(`/api/long/resume/${b.dataset.join}`, {omitir_fallidas: true}, {}));
+  $$("#lPend [data-borrar]").forEach(b => b.onclick = async () => {
+    if (!confirm("¿Borrar este proyecto y sus clips ya generados?")) return;
+    await api(`/api/long/${b.dataset.borrar}`, {method: "DELETE"}); loadPending();
+  });
+}
+
 // ------------------------------------------------------------ ANIMACIÓN 2D/3D
 let animLogo = null, animTimer;
 function animParams() {
@@ -368,7 +470,7 @@ $("#btnClonar").onclick = async () => {
     $("#cloneMsg").textContent = "✅ Voz clonada: " + r.nombre + ". Ya aparece en todas las listas de voces.";
     VOICES = await api("/api/voices");
     const vopts = VOICES.map(v => `<option value="${v.id}">${esc(v.nombre)}</option>`).join("");
-    ["#voz", "#rVoz", "#vVoz", "#kVoz"].forEach(s => $(s).innerHTML = vopts);
+    ["#voz", "#rVoz", "#vVoz", "#kVoz", "#lVoz"].forEach(s => $(s).innerHTML = vopts);
   } catch (e) { $("#cloneMsg").textContent = "❌ " + e.message; }
 };
 
