@@ -24,7 +24,7 @@ from core import ai, aivideo, animation, config, library, longvideo, render, tem
 
 app = FastAPI(title="Estudio Video IA")
 STATIC = config.CODE / "static"
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/biblioteca", StaticFiles(directory=config.LIBRARY), name="biblioteca")
 app.mount("/subidas", StaticFiles(directory=config.UPLOADS), name="subidas")
