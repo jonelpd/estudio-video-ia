@@ -342,6 +342,11 @@ def long_resume(job_id: str, req: dict = Body(default={})):
     return {"job": start_job(longvideo.make_long_video, p)}
 
 
+@app.post("/api/long/import")
+def long_import(data: dict = Body(...)):
+    return {"job": start_job(longvideo.import_web_project, data)}
+
+
 @app.delete("/api/long/{job_id}")
 def long_delete(job_id: str):
     longvideo.delete_job(job_id)

@@ -76,3 +76,4 @@ ul{padding-left:18px}li{margin:6px 0}
 #lEscenas{max-height:520px;overflow:auto}
 .pend{flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
 #largo{margin-top:18px}
+.inline-file{cursor:pointer;text-decoration:underline;color:var(--acc2)}

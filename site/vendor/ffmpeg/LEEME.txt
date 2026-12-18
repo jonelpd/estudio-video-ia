@@ -1,0 +1,5 @@
+Archivos de ffmpeg.wasm usados por largo.html para unir clips en el navegador.
+
+- ffmpeg.js, 814.ffmpeg.js: @ffmpeg/ffmpeg 0.12.15 (MIT) - https://github.com/ffmpegwasm/ffmpeg.wasm
+- ffmpeg-core.js, ffmpeg-core.wasm: @ffmpeg/core 0.12.10 (GPL-2.0-or-later, incluye FFmpeg) - https://github.com/ffmpegwasm/ffmpeg.wasm
+  Código fuente de FFmpeg: https://ffmpeg.org/download.html

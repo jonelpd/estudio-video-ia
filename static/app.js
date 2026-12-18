@@ -343,6 +343,14 @@ async function runLong(url, body, meta) {
     }, () => { $("#btnLGo").disabled = false; loadPending(); });
   } catch (e) { $("#btnLGo").disabled = false; alert(e.message); }
 }
+$("#lImport").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch { return alert("El archivo no es un proyecto válido"); }
+  e.target.value = "";
+  if (!confirm(`Importar «${data.titulo || f.name}» (${(data.escenas || []).length} escenas)? Las escenas sin clip se generarán con tu clave de fal.ai.`)) return;
+  runLong("/api/long/import", data, data);
+};
 async function loadPending() {
   const list = await api("/api/long/pending").catch(() => []);
   $("#lPend").innerHTML = list.length ? `<h3>Proyectos largos sin terminar</h3>` + list.map(j => `<div class="row pend">

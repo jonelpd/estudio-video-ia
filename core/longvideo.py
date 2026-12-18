@@ -232,7 +232,8 @@ def make_long_video(p: dict, progress=lambda x, m: None) -> dict:
         thumbnail_from(out, folder / "miniatura.jpg", min(3.0, total / 2))
     except Exception:
         pass
-    meta = {k: p.get(k) for k in ("titulo", "descripcion", "hashtags", "formato", "modelo", "biblia")}
+    meta = {k: p.get(k) or "" for k in ("titulo", "descripcion", "formato", "modelo", "biblia")}
+    meta["hashtags"] = list(p.get("hashtags") or ["#IA", "#videoIA"])
     meta.update(tipo="largo", duracion=round(total, 1), creado=time.strftime("%Y-%m-%d %H:%M"),
                 escenas=[scenes[i] for i in ok], motor_voz=sorted(engines))
     library.save_metadata(folder, meta)
@@ -241,3 +242,33 @@ def make_long_video(p: dict, progress=lambda x, m: None) -> dict:
     return {"carpeta": folder.name, "video": f"/biblioteca/{folder.name}/video.mp4",
             "miniatura": f"/biblioteca/{folder.name}/miniatura.jpg", "duracion": round(total, 1),
             "motor_voz": sorted(engines), "omitidas": len(scenes) - len(ok)}
+
+
+def import_web_project(data: dict, progress=lambda x, m: None) -> dict:
+    """Importa un proyecto exportado desde la web (escenas con la URL de su clip ya generado),
+    descarga los clips y termina el video aquí (narración, música, subtítulos, unión)."""
+    import httpx
+    scenes = data.get("escenas") or []
+    if not scenes:
+        raise ValueError("El archivo no tiene escenas")
+    job_id = time.strftime("%Y%m%d-%H%M%S-web-") + uuid.uuid4().hex[:4]
+    work = jobs_dir() / job_id
+    work.mkdir(parents=True, exist_ok=True)
+    with httpx.Client(timeout=300, follow_redirects=True) as c:
+        for i, s in enumerate(scenes):
+            url = (s.get("url") or "").strip()
+            if not url.startswith("https://"):
+                continue
+            progress(0.25 * i / len(scenes), f"Descargando clip {i + 1}/{len(scenes)}")
+            try:
+                with c.stream("GET", url) as r:
+                    r.raise_for_status()
+                    with open(work / f"tmp{i:04d}.mp4", "wb") as f:
+                        for chunk in r.iter_bytes():
+                            f.write(chunk)
+                (work / f"tmp{i:04d}.mp4").replace(work / f"clip{i:04d}.mp4")
+            except Exception as e:  # caducado: se volverá a generar
+                print(f"[importar] clip {i + 1} no disponible: {e}")
+    p = {k: v for k, v in data.items() if k != "escenas"}
+    p.update(id=job_id, escenas=[{"prompt": s.get("prompt", ""), "narracion": s.get("narracion", "")} for s in scenes])
+    return make_long_video(p, lambda x, m: progress(0.25 + 0.75 * x, m))

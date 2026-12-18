@@ -23,7 +23,7 @@ def new_folder(title: str) -> Path:
 
 def save_metadata(folder: Path, project: dict):
     (folder / "proyecto.json").write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
-    tags = " ".join(project.get("hashtags", []))
+    tags = " ".join(project.get("hashtags") or [])
     txt = (f"TÍTULO:\n{project.get('titulo', '')}\n\nDESCRIPCIÓN:\n{project.get('descripcion', '')}\n\n{tags}\n\n"
            f"HASHTAGS:\n{tags}\n")
     (folder / "youtube.txt").write_text(txt, encoding="utf-8")

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video largo con IA · Estudio Video IA</title>
+<meta name="claude:search" content="Generador online de videos largos con IA, de hasta 30 minutos, usando la clave de fal.ai del propio usuario. La idea se divide en escenas editables, cada escena se genera como un clip hiperrealista y todos se reproducen seguidos o se unen en un solo MP4 en el navegador. Muestra el coste estimado y se puede reanudar.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎞️</text></svg>">
+<link rel="stylesheet" href="style.css">
+<style>
+.wrap{max-width:1180px;margin:auto;padding:0 20px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 0}
+.top a{color:inherit;text-decoration:none}.top .brand{font-weight:800;font-size:20px}
+.top nav{display:flex;gap:8px;flex-wrap:wrap}
+.card a,.muted a{color:#a5b4fc}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.g3 label,.key label{display:block;font-size:14px;margin:10px 0 4px}
+select,input[type=password],input[type=text]{width:100%}
+.key{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.key>div{flex:1 1 260px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.big{font-size:17px;padding:12px 22px}
+.cost{font-size:15px;margin:12px 0 0;color:#fbbf24}
+.sc{border:1px solid #2a2f3a;border-radius:10px;padding:10px;margin:8px 0;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px}
+@media(max-width:700px){.sc{grid-template-columns:minmax(0,1fr)}}
+.sc textarea{min-height:56px;font-size:14px}
+.sc .st{font-size:13px}.sc video{width:100%;border-radius:8px;background:#000}
+#scenes{max-height:640px;overflow:auto}
+.chips{display:flex;flex-wrap:wrap;gap:3px;margin:10px 0}
+.chips i{width:12px;height:12px;border-radius:3px;background:#2a2f3a;display:block}
+.chips i.gen{background:#3b82f6}.chips i.cola{background:#6366f1}.chips i.ok{background:#22c55e}.chips i.err{background:#ef4444}
+.bar{height:10px;border-radius:6px;background:#2a2f3a;overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8b5cf6,#3b82f6);transition:width .5s}
+#player{width:100%;max-height:70vh;border-radius:12px;background:#000;display:block}
+.err{color:#f87171}.ok{color:#4ade80}
+details summary{cursor:pointer}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style></head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="./">🎬 Estudio Video IA</a>
+    <nav><a href="crear.html"><button>✨ Un clip</button></a><a href="./#descargar"><button>⬇️ App completa</button></a></nav>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">🎞️ Video largo con IA (hasta 30 minutos)</h2>
+    <p class="muted">Ningún modelo genera más de ~30 s seguidos: tu idea se divide en escenas, cada escena se genera como un clip y luego se ven seguidas o se unen en un solo MP4. Todo queda guardado en este navegador: si cierras la página, al volver continúa donde iba.</p>
+    <div class="key" id="keyRow">
+      <div><label for="falKey">Clave de fal.ai (<a href="https://fal.ai/dashboard/keys">crear clave</a>)</label><input type="password" id="falKey" autocomplete="off" placeholder="xxxxxxxx-...:xxxx"></div>
+      <div><label for="claudeKey">Clave de Claude (opcional, para escribir la historia)</label><input type="password" id="claudeKey" autocomplete="off" placeholder="sk-ant-..."></div>
+      <button id="saveKey">Guardar claves</button>
+    </div>
+    <p id="keyMsg" class="muted" style="font-size:13px">Las claves se guardan solo en este navegador y se envían únicamente a fal.ai y a Anthropic.</p>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin-top:0">1. Tu idea</h3>
+    <textarea id="idea" rows="3" placeholder="Ej: Documental sobre los volcanes de Islandia: cómo se forman, las erupciones recientes y la vida de la gente que vive junto a ellos"></textarea>
+    <div class="g3">
+      <div><label for="total">Duración total</label><select id="total">
+        <option value="60">1 minuto</option><option value="120">2 minutos</option><option value="180" selected>3 minutos</option>
+        <option value="300">5 minutos</option><option value="600">10 minutos</option><option value="900">15 minutos</option>
+        <option value="1200">20 minutos</option><option value="1800">30 minutos</option></select></div>
+      <div><label for="model">Modelo</label><select id="model"></select></div>
+      <div><label for="scene">Segundos por escena</label><select id="scene"></select></div>
+      <div><label for="qual">Calidad</label><select id="qual"></select></div>
+      <div><label for="fmt">Formato</label><select id="fmt"><option value="16:9">16:9 Horizontal (YouTube)</option><option value="9:16">9:16 Vertical</option></select></div>
+      <div><label for="lang">Idioma de la narración</label><select id="lang"><option>español</option><option>inglés</option><option>portugués</option><option>francés</option></select></div>
+    </div>
+    <p><label><input type="checkbox" id="audio" checked> Sonido generado por la IA (si el modelo lo permite)</label></p>
+    <p class="cost" id="cost"></p>
+    <div class="btns"><button class="primary" id="planBtn">📝 Planificar escenas</button><span id="planMsg" class="muted"></span></div>
+  </div>
+
+  <div class="card" style="margin-top:18px" id="planCard" hidden>
+    <h3 style="margin-top:0">2. Escenas</h3>
+    <div class="g3" style="grid-template-columns:minmax(0,1fr)">
+      <div><label for="titulo">Título</label><input type="text" id="titulo"></div>
+      <div><label for="biblia">Biblia visual (se añade a cada escena para que personajes y estilo no cambien)</label><textarea id="biblia" rows="2"></textarea></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="bar"><i id="barI"></i></div>
+    <p id="status" class="muted"></p>
+    <div class="btns">
+      <button class="primary big" id="goBtn">🎥 Generar todas las escenas</button>
+      <button id="stopBtn" hidden>⏸️ Pausar</button>
+      <button id="newBtn">🗑️ Empezar otro</button>
+    </div>
+    <p id="msg"></p>
+    <details open style="margin-top:10px"><summary class="muted" id="scCount"></summary><div id="scenes"></div></details>
+  </div>
+
+  <div class="card" style="margin-top:18px" id="outCard" hidden>
+    <h3 style="margin-top:0">3. Tu video</h3>
+    <video id="player" controls playsinline></video>
+    <p class="muted" id="plInfo"></p>
+    <div class="btns">
+      <button class="primary" id="playAll">▶️ Ver todo seguido</button>
+      <button id="joinBtn">🧩 Unir en un solo MP4</button>
+      <button id="exportBtn">📦 Exportar para la app de escritorio</button>
+      <span id="dl"></span>
+    </div>
+    <div class="bar" id="joinBar" hidden><i id="joinI"></i></div>
+    <p id="joinMsg" class="muted"></p>
+    <p class="muted" style="font-size:13px">La narración con voz, la música y los subtítulos se añaden en la app de escritorio: exporta el proyecto y en la app usa <b>Video IA → Video largo → Importar proyecto de la web</b>. La app también une sin límite de tamaño.</p>
+  </div>
+</div>
+
+<script src="vendor/ffmpeg/ffmpeg.js"></script>
+<script>
+{
+const QUEUE = "https://queue.fal.run", WORKERS = 3, MAX = 1800;
+const MODELS = {
+  muse2: {n: "Muse Video 2 (Meta)", ep: "meta/muse-video-2/text-to-video", dur: [5, 6, 8, 10, 12, 15, 20, 30], q: ["720p"], audio: false, price: {"*": 0.08}},
+  veo31: {n: "Veo 3.1 (Google)", ep: "fal-ai/veo3.1", dur: [4, 6, 8], q: ["720p", "1080p"], audio: true, price: {"720p": [0.2, 0.4], "1080p": [0.2, 0.4]}},
+  seedance25: {n: "Seedance 2.5 (ByteDance)", ep: "bytedance/seedance-2.5/us/text-to-video", dur: [5, 6, 8, 10, 12, 15, 20, 30], q: ["480p", "720p", "1080p"], audio: true, price: {"480p": 0.2205, "720p": 0.473, "1080p": 1.164}},
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("evia_" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("evia_" + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem("evia_" + k); } catch {} },
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmtMin = s => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? " " + s % 60 + " s" : ""}` : `${s} s`;
+
+// ---------- claves
+$("falKey").value = store.get("fal", ""); $("claudeKey").value = store.get("claude", "");
+$("saveKey").onclick = () => { store.set("fal", $("falKey").value.trim()); store.set("claude", $("claudeKey").value.trim());
+  $("keyMsg").innerHTML = '<span class="ok">✓ Claves guardadas en este navegador.</span>'; };
+
+// ---------- ajustes y coste
+$("model").innerHTML = Object.entries(MODELS).map(([id, m]) => `<option value="${id}">${esc(m.n)}</option>`).join("");
+function onModel() {
+  const m = MODELS[$("model").value], prev = +$("scene").value || 10, pq = $("qual").value;
+  $("scene").innerHTML = m.dur.map(d => `<option>${d}</option>`).join("");
+  $("scene").value = m.dur.reduce((a, b) => Math.abs(b - prev) < Math.abs(a - prev) ? b : a);
+  $("qual").innerHTML = m.q.map(q => `<option>${q}</option>`).join("");
+  $("qual").value = m.q.includes(pq) ? pq : m.q.includes("720p") ? "720p" : m.q[0];
+  cost();
+}
+function cost() {
+  const m = MODELS[S ? S.cfg.model : $("model").value], q = S ? S.cfg.qual : $("qual").value, L = S ? S.cfg.scene : +$("scene").value;
+  const n = S ? S.escenas.length : Math.max(1, Math.round(+$("total").value / +$("scene").value));
+  let pps = m.price[q] ?? m.price["*"];
+  if (Array.isArray(pps)) pps = (S ? S.cfg.audio : $("audio").checked) && m.audio ? pps[1] : pps[0];
+  const usd = pps ? (pps * n * L).toFixed(2) : null;
+  $("cost").textContent = `${n} escenas · ${fmtMin(n * L)} de video con IA · coste aproximado en tu cuenta de fal.ai: ${usd ? usd + " USD" : "consulta fal.ai"}`;
+  return {n, secs: n * L, usd};
+}
+["model"].forEach(i => $(i).onchange = onModel);
+["total", "scene", "qual", "audio"].forEach(i => $(i).addEventListener("change", cost));
+
+// ---------- estado (se guarda en el navegador)
+let S = store.get("largo", null);
+const save = () => store.set("largo", S);
+
+// ---------- plan
+const OUTLINE = `Eres guionista y director de cine. Planificas un video largo hecho con clips de IA hiperrealista (cada clip es una escena independiente de pocos segundos). Respondes SOLO con JSON: {"titulo": "...", "descripcion": "descripción para YouTube (3-5 líneas)", "hashtags": ["#..."], "biblia": "EN INGLÉS: descripción visual fija que se repetirá en cada prompt para mantener coherencia: personajes (edad, cara, pelo, ropa exacta), lugares, época, paleta de color, estilo de cámara y de luz", "actos": [{"resumen": "qué pasa en este tramo", "escenas": N}]} La suma de escenas de los actos debe ser exactamente el número pedido. Estructura con gancho, desarrollo y cierre.`;
+const SCENES = `Eres director de fotografía. Escribes escenas consecutivas de un video largo hecho con clips de IA hiperrealista. Cada escena es UNA acción visual clara que cabe en un clip de la duración indicada. Mantén la continuidad con la escena anterior y respeta siempre la biblia visual. Respondes SOLO con JSON: {"escenas": [{"prompt": "EN INGLÉS, prompt cinematográfico autosuficiente: sujeto, acción, lugar, luz, lente, movimiento de cámara. Sin texto en pantalla.", "narracion": "texto en el idioma pedido que dirá el narrador en esta escena"}]}`;
+async function claude(system, text) {
+  const r = await fetch("https://api.anthropic.com/v1/messages", {method: "POST",
+    headers: {"content-type": "application/json", "x-api-key": store.get("claude", ""), "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true"},
+    body: JSON.stringify({model: "claude-opus-5-5", max_tokens: 16000, system, messages: [{role: "user", content: text}]})});
+  const d = await r.json();
+  if (!r.ok) throw new Error("Claude: " + (d.error?.message || r.status));
+  const t = (d.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+  return JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+}
+function localPlan(idea, n) {
+  const shots = ["establishing wide aerial shot", "slow dolly-in medium shot", "close-up detail shot", "tracking shot following the subject",
+    "low-angle hero shot", "over-the-shoulder shot", "handheld documentary shot", "slow-motion shot", "golden hour silhouette shot", "top-down drone shot"];
+  return {titulo: idea.slice(0, 70), descripcion: idea, hashtags: ["#IA", "#videoIA"], biblia: "",
+    escenas: Array.from({length: n}, (_, i) => ({prompt: `${idea}. ${shots[i % shots.length]}, part ${i + 1} of ${n}. Photorealistic, cinematic lighting, 35mm lens, shallow depth of field, natural colors, no text.`, narracion: ""}))};
+}
+$("planBtn").onclick = async () => {
+  const idea = $("idea").value.trim();
+  if (!idea) return planMsg("Escribe la idea del video.", true);
+  if (S && S.escenas.some(e => e.st === "ok") && !confirmBox("Ya tienes un proyecto con escenas generadas. ¿Reemplazarlo por uno nuevo?")) return;
+  const L = +$("scene").value, n = Math.max(1, Math.min(Math.round(+$("total").value / L), Math.floor(MAX / L)));
+  const cfg = {model: $("model").value, qual: $("qual").value, fmt: $("fmt").value, scene: L, audio: $("audio").checked};
+  $("planBtn").disabled = true;
+  try {
+    let plan;
+    if (!store.get("claude", "")) { plan = localPlan(idea, n); plan.aviso = "Plan básico sin IA (la misma idea con distintos planos). Añade tu clave de Claude para una historia real, o edita las escenas."; }
+    else {
+      planMsg("Planificando la historia…");
+      const o = await claude(OUTLINE, `Idea: ${idea}\nDuración total: ${n * L} s\nNúmero de escenas: ${n} de ${L} s\nFormato: ${cfg.fmt}\nIdioma: ${$("lang").value}`);
+      let acts = []; (o.actos || [{resumen: idea, escenas: n}]).forEach(a => { for (let k = 0; k < Math.max(1, +a.escenas || 1); k++) acts.push(a.resumen || ""); });
+      while (acts.length < n) acts.push(acts[acts.length - 1] || idea);
+      const esc_ = [];
+      for (let s0 = 0; s0 < n; s0 += 20) {
+        const size = Math.min(20, n - s0);
+        planMsg(`Escribiendo escenas ${s0 + 1}–${s0 + size} de ${n}…`);
+        const tramo = Array.from({length: size}, (_, k) => `Escena ${s0 + k + 1}: tramo «${acts[s0 + k]}»`).join("\n");
+        const d = await claude(SCENES, `Idea general: ${idea}\nBiblia visual: ${o.biblia || ""}\nDuración de cada clip: ${L} s\nEscena anterior: ${esc_.length ? esc_[esc_.length - 1].prompt : "(es el comienzo)"}\nEscribe exactamente ${size} escenas:\n${tramo}\nNarración: unas ${Math.round(L * 2.3)} palabras por escena en ${$("lang").value}.`);
+        const got = (d.escenas || []).slice(0, size);
+        while (got.length < size) got.push(got[got.length - 1] || {prompt: idea, narracion: ""});
+        got.forEach(e => esc_.push({prompt: e.prompt || idea, narracion: e.narracion || ""}));
+      }
+      plan = {titulo: o.titulo || idea.slice(0, 70), descripcion: o.descripcion || idea, hashtags: o.hashtags || [], biblia: o.biblia || "", escenas: esc_};
+    }
+    S = {cfg, idea, titulo: plan.titulo, descripcion: plan.descripcion, hashtags: plan.hashtags, biblia: plan.biblia, aviso: plan.aviso || "",
+      escenas: plan.escenas.map(e => ({prompt: e.prompt, narracion: e.narracion, st: "pend"}))};
+    save(); planMsg(""); render();
+    $("planCard").scrollIntoView({behavior: "smooth"});
+  } catch (e) { planMsg(e.message === "Failed to fetch" ? "No se pudo conectar con Claude." : e.message, true); }
+  $("planBtn").disabled = false;
+};
+function planMsg(t, bad) { $("planMsg").className = bad ? "err" : "muted"; $("planMsg").textContent = t; }
+function confirmBox(t) { try { return confirm(t); } catch { return true; } }
+
+// ---------- vista de escenas
+function render() {
+  if (!S) { $("planCard").hidden = true; $("outCard").hidden = true; cost(); return; }
+  $("planCard").hidden = false;
+  $("titulo").value = S.titulo || ""; $("biblia").value = S.biblia || "";
+  $("scCount").textContent = `${S.escenas.length} escenas de ${S.cfg.scene} s · ${MODELS[S.cfg.model].n} ${S.cfg.qual} ${S.cfg.fmt}` + (S.aviso ? " — " + S.aviso : "");
+  $("scenes").innerHTML = S.escenas.map((e, i) => `<div class="sc" id="sc${i}"><div><b>Escena ${i + 1}</b> <span class="st" id="st${i}"></span>
+    <textarea data-i="${i}" data-k="prompt" aria-label="Prompt escena ${i + 1}">${esc(e.prompt)}</textarea>
+    ${e.narracion ? `<p class="muted" style="font-size:13px;margin:4px 0 0">🎙️ ${esc(e.narracion)}</p>` : ""}</div><div id="vv${i}"></div></div>`).join("");
+  document.querySelectorAll("#scenes textarea").forEach(t => t.onchange = () => { S.escenas[+t.dataset.i].prompt = t.value; if (S.escenas[+t.dataset.i].st === "err") S.escenas[+t.dataset.i].st = "pend"; save(); });
+  S.escenas.forEach((_, i) => paint(i));
+  progress(); cost();
+}
+$("titulo").onchange = () => { S.titulo = $("titulo").value; save(); };
+$("biblia").onchange = () => { S.biblia = $("biblia").value; save(); };
+const LABEL = {pend: "⏳ pendiente", cola: "🕒 en cola", gen: "⚙️ generando", ok: "✅ lista", err: "❌ error"};
+function paint(i) {
+  const e = S.escenas[i], st = $("st" + i);
+  if (!st) return;
+  st.textContent = LABEL[e.st] + (e.st === "err" && e.err ? ": " + e.err.slice(0, 120) : "");
+  st.className = "st " + (e.st === "err" ? "err" : e.st === "ok" ? "ok" : "muted");
+  const vv = $("vv" + i);
+  if (e.st === "ok" && !vv.firstChild) vv.innerHTML = `<video src="${esc(e.url)}#t=0.5" preload="metadata" muted controls playsinline></video>`;
+  const t = document.querySelector(`#sc${i} textarea`); if (t) t.disabled = ["cola", "gen", "ok"].includes(e.st);
+}
+function progress() {
+  const n = S.escenas.length, c = k => S.escenas.filter(e => e.st === k).length, ok = c("ok");
+  $("chips").innerHTML = S.escenas.map(e => `<i class="${e.st}" title="${LABEL[e.st]}"></i>`).join("");
+  $("barI").style.width = (ok / n * 100) + "%";
+  $("status").textContent = `${ok}/${n} escenas listas` + (c("gen") + c("cola") ? ` · ${c("gen") + c("cola")} en proceso` : "") + (c("err") ? ` · ${c("err")} con error` : "");
+  $("outCard").hidden = !ok;
+  $("plInfo").textContent = `${ok} de ${n} escenas (${fmtMin(ok * S.cfg.scene)}) listas para ver.`;
+  $("goBtn").textContent = ok + c("err") && ok < n ? "🎥 Continuar con las que faltan" : "🎥 Generar todas las escenas";
+}
+
+// ---------- generación con fal.ai (3 a la vez, reanudable)
+let running = false;
+async function fal(url, opts = {}) {
+  const r = await fetch(url, {...opts, headers: {"Authorization": "Key " + store.get("fal", ""), "Content-Type": "application/json"}});
+  const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = {raw: t}; }
+  if (!r.ok) {
+    const err = new Error(r.status === 401 || r.status === 403 ? "fal.ai no aceptó la clave o no hay saldo (" + r.status + ")" : `fal.ai (${r.status}): ` + (typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail || d)).slice(0, 200));
+    err.fatal = r.status === 401 || r.status === 403; throw err;
+  }
+  return d;
+}
+function input(e) {
+  const c = S.cfg, m = MODELS[c.model], fullPrompt = S.biblia && !e.prompt.includes(S.biblia.slice(0, 40)) ? `${e.prompt}\nConsistent visual reference: ${S.biblia}` : e.prompt;
+  const d = c.scene, audio = c.audio && m.audio;
+  if (c.model === "muse2") return {prompt: fullPrompt, duration: d, aspect_ratio: c.fmt, resolution: c.qual};
+  if (c.model === "veo31") return {prompt: fullPrompt, duration: d + "s", aspect_ratio: c.fmt, resolution: c.qual, generate_audio: audio};
+  return {prompt: fullPrompt, duration: String(d), aspect_ratio: c.fmt, resolution: c.qual, generate_audio: audio};
+}
+async function work(i) {
+  const e = S.escenas[i];
+  try {
+    if (!e.su) {
+      e.st = "cola"; paint(i); progress();
+      const sub = await fal(`${QUEUE}/${MODELS[S.cfg.model].ep}`, {method: "POST", body: JSON.stringify(input(e))});
+      e.su = sub.status_url; e.ru = sub.response_url; save();
+    }
+    for (let t0 = Date.now(); ;) {
+      const st = await fal(e.su);
+      if (st.status === "COMPLETED") break;
+      const s = st.status === "IN_QUEUE" ? "cola" : "gen";
+      if (e.st !== s) { e.st = s; paint(i); progress(); }
+      if (Date.now() - t0 > 3600e3) throw new Error("tardó demasiado");
+      await sleep(5000);
+    }
+    const d = await fal(e.ru), v = d.video || (d.videos || [])[0], url = v && (v.url || v);
+    if (typeof url !== "string") throw new Error("respuesta inesperada");
+    Object.assign(e, {st: "ok", url, err: ""}); delete e.su; delete e.ru;
+  } catch (err) {
+    if (err.fatal) { running = false; msg(err.message, true); }
+    Object.assign(e, {st: "err", err: err.message === "Failed to fetch" ? "sin conexión" : err.message}); delete e.su; delete e.ru;
+  }
+  save(); paint(i); progress();
+}
+async function runAll(onlySubmitted) {
+  if (running) return;
+  running = true; $("goBtn").disabled = true; $("stopBtn").hidden = false; msg("");
+  const next = () => S.escenas.findIndex((e, i) => !busy.has(i) && (onlySubmitted ? e.su : (e.su || e.st === "pend" || e.st === "err")));
+  const busy = new Set();
+  const worker = async () => { while (running) { const i = next(); if (i < 0) return; busy.add(i); await work(i); } };
+  await Promise.all(Array.from({length: WORKERS}, worker));
+  running = false; $("goBtn").disabled = false; $("stopBtn").hidden = true;
+  const ok = S.escenas.filter(e => e.st === "ok").length;
+  if (!onlySubmitted) msg(ok === S.escenas.length ? "✅ Todas las escenas están listas." : `${ok} de ${S.escenas.length} listas. Pulsa «Continuar» para reintentar las que faltan.`, ok !== S.escenas.length);
+}
+$("goBtn").onclick = () => {
+  if (!store.get("fal", "")) { if ($("falKey").value.trim()) $("saveKey").onclick(); else return msg("Primero guarda tu clave de fal.ai (arriba).", true); }
+  const todo = S.escenas.filter(e => e.st !== "ok").length, c = cost();
+  const each = c.usd ? (c.usd / S.escenas.length * todo).toFixed(2) : null;
+  if (!confirmBox(`Se generarán ${todo} escenas (${fmtMin(todo * S.cfg.scene)}).${each ? `\nCoste aproximado en tu cuenta de fal.ai: ${each} USD.` : ""}\n¿Continuar?`)) return;
+  S.escenas.forEach((e, i) => { if (e.st === "err") { e.st = "pend"; paint(i); } });
+  runAll(false);
+};
+$("stopBtn").onclick = () => { running = false; msg("Pausado: las escenas que ya estaban en marcha terminarán; las demás esperan a que pulses «Continuar»."); };
+$("newBtn").onclick = () => { if (!confirmBox("¿Borrar este proyecto del navegador? Los videos ya generados se pierden si no los has descargado.")) return; running = false; S = null; store.del("largo"); render(); };
+function msg(t, bad) { $("msg").className = bad ? "err" : "muted"; $("msg").textContent = t; }
+
+// ---------- ver seguido
+let pl = [], pi = 0;
+$("playAll").onclick = () => { pl = S.escenas.filter(e => e.st === "ok").map(e => e.url); pi = 0; if (pl.length) { $("player").src = pl[0]; $("player").play().catch(() => {}); } };
+$("player").onended = () => { if (++pi < pl.length) { $("player").src = pl[pi]; $("player").play().catch(() => {}); } };
+$("player").onplay = () => { if (pl.length) $("plInfo").textContent = `Escena ${pi + 1} de ${pl.length}`; };
+
+// ---------- exportar para la app
+$("exportBtn").onclick = () => {
+  const data = {titulo: S.titulo, descripcion: S.descripcion, hashtags: S.hashtags, biblia: S.biblia, modelo: S.cfg.model,
+    calidad: S.cfg.qual, formato: S.cfg.fmt, duracion_escena: S.cfg.scene, audio: S.cfg.audio, musica: true, subtitulos: true,
+    escenas: S.escenas.map(e => ({prompt: e.prompt, narracion: e.narracion || "", url: e.st === "ok" ? e.url : ""}))};
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], {type: "application/json"}));
+  a.download = (S.titulo || "video-largo").replace(/[^\w\- ]+/g, "").slice(0, 50) + ".json"; a.click();
+};
+
+// ---------- unir en un MP4 (FFmpeg en el navegador)
+$("joinBtn").onclick = async () => {
+  const urls = S.escenas.filter(e => e.st === "ok").map(e => e.url);
+  if (!urls.length) return;
+  const jm = (t, bad) => { $("joinMsg").className = bad ? "err" : "muted"; $("joinMsg").textContent = t; };
+  $("joinBtn").disabled = true; $("joinBar").hidden = false; $("dl").innerHTML = "";
+  try {
+    if (!window.FFmpegWASM) throw new Error("No se pudo cargar FFmpeg en el navegador.");
+    jm("Cargando FFmpeg (32 MB, solo la primera vez)…");
+    const ff = new FFmpegWASM.FFmpeg(), base = new URL("vendor/ffmpeg/", location.href).href;
+    await ff.load({coreURL: base + "ffmpeg-core.js", wasmURL: base + "ffmpeg-core.wasm"});
+    let bytes = 0;
+    for (let i = 0; i < urls.length; i++) {
+      jm(`Descargando escena ${i + 1}/${urls.length}…`); $("joinI").style.width = (i / urls.length * 80) + "%";
+      let buf;
+      try { buf = new Uint8Array(await (await fetch(urls[i])).arrayBuffer()); }
+      catch { throw new Error("El navegador no pudo descargar los clips de fal.ai. Usa «Exportar para la app de escritorio»: la app los une sin límites."); }
+      bytes += buf.length;
+      if (bytes > 1.2e9) throw new Error("El video es demasiado grande para unirlo en el navegador (más de 1,2 GB). Usa «Exportar para la app de escritorio».");
+      await ff.writeFile(`c${i}.mp4`, buf);
+    }
+    await ff.writeFile("lista.txt", urls.map((_, i) => `file 'c${i}.mp4'`).join("\n"));
+    jm("Uniendo escenas…"); $("joinI").style.width = "85%";
+    const code = await ff.exec(["-f", "concat", "-safe", "0", "-i", "lista.txt", "-c", "copy", "-movflags", "+faststart", "final.mp4"]);
+    if (code !== 0) throw new Error("FFmpeg no pudo unir los clips (formatos distintos). Usa la app de escritorio.");
+    const out = await ff.readFile("final.mp4");
+    ff.terminate();
+    const url = URL.createObjectURL(new Blob([out.buffer], {type: "video/mp4"}));
+    $("joinI").style.width = "100%";
+    $("player").src = url; pl = [];
+    const name = (S.titulo || "video-largo").replace(/[^\w\- ]+/g, "").slice(0, 50) + ".mp4";
+    $("dl").innerHTML = `<a href="${url}" download="${esc(name)}"><button class="primary">⬇️ Descargar MP4 (${(out.length / 1e6).toFixed(0)} MB)</button></a>`;
+    jm(`✅ Video unido: ${urls.length} escenas, ${fmtMin(urls.length * S.cfg.scene)}.`);
+  } catch (e) { jm(e.message, true); }
+  $("joinBtn").disabled = false;
+};
+
+// ---------- arranque
+if (S) { $("idea").value = S.idea || ""; $("model").value = S.cfg.model; onModel();
+  $("scene").value = S.cfg.scene; $("qual").value = S.cfg.qual; $("fmt").value = S.cfg.fmt; $("audio").checked = S.cfg.audio;
+  const t = [...$("total").options].map(o => +o.value).reduce((a, b) => Math.abs(b - S.escenas.length * S.cfg.scene) < Math.abs(a - S.escenas.length * S.cfg.scene) ? b : a); $("total").value = t; }
+else onModel();
+render();
+if (S && S.escenas.some(e => e.su)) { msg("Retomando las escenas que estaban generándose…"); runAll(true); }
+}
+</script>
+</body></html>

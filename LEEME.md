@@ -38,7 +38,15 @@ Las voces neuronales (Edge TTS) son gratis y necesitan internet. Sin internet se
 ## 🌐 Web pública (GitHub Pages)
 - Inicio y descargas: https://jonelpd.github.io/estudio-video-ia/
 - Generador online de video hiperrealista: https://jonelpd.github.io/estudio-video-ia/crear.html — cada visitante usa su propia clave de fal.ai (y opcionalmente de Claude), que se guarda solo en su navegador.
+- Video largo online (hasta 30 min): https://jonelpd.github.io/estudio-video-ia/largo.html — escenas generadas en paralelo, reanudable, y unión en un MP4 en el navegador con ffmpeg.wasm (hasta ~1,2 GB).
 - La carpeta `site/` se publica sola con `.github/workflows/pages.yml` en cada cambio.
+
+## 🎞️ Video largo con IA (hasta 30 minutos)
+Los modelos generan como máximo ~30 s por clip, así que **Video IA → Video largo** divide la idea en escenas:
+1. **Planificar:** Claude escribe un esquema y luego las escenas en tandas de 20 (prompt en inglés + narración), con una *biblia visual* que se repite en cada prompt para que personajes y estilo no cambien. Todo es editable.
+2. **Generar:** 4 escenas a la vez con fal.ai. Se muestra el coste aproximado antes de empezar (p. ej. 30 min con Muse Video 2 ≈ 144 USD). Si algo falla, **Reanudar** solo genera lo que falta.
+3. **Unir:** clips a la misma resolución y 60 FPS, unión sin recodificar, narración por escena, música con *ducking* y subtítulos.
+Los proyectos sin terminar se guardan en `datos/largos/`. Un proyecto empezado en la web se puede **importar** en la app.
 
 ## 🖥️ App de escritorio (Windows / macOS / Linux)
 Los instaladores se compilan solos en GitHub (`.github/workflows/build.yml`):
