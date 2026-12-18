@@ -20,7 +20,7 @@ from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFil
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from core import ai, aivideo, animation, config, library, render, templates, voice, youtube
+from core import ai, aivideo, animation, config, library, longvideo, render, templates, voice, youtube
 
 app = FastAPI(title="Estudio Video IA")
 STATIC = config.CODE / "static"
@@ -307,6 +307,45 @@ def ai_prompt(req: dict = Body(...)):
 @app.post("/api/render/ai")
 def render_ai(params: dict = Body(...)):
     return {"job": start_job(render.make_ai_video, params)}
+
+
+# ------------------------------------------------------------------ video largo (hasta 30 min)
+@app.post("/api/long/plan")
+def long_plan(req: dict = Body(...)):
+    total = int(min(max(float(req.get("segundos", 60)), 8), longvideo.MAX_SECONDS))
+    scene = int(req.get("duracion_escena", 10))
+
+    def run(progress):
+        return ai.plan_long_video(req.get("idea", "").strip() or "Un video cinematográfico", total, scene,
+                                  req.get("formato", "16:9"), bool(req.get("narracion", True)),
+                                  req.get("idioma", "español"), progress)
+    return {"job": start_job(run)}
+
+
+@app.post("/api/render/long")
+def render_long(params: dict = Body(...)):
+    return {"job": start_job(longvideo.make_long_video, params)}
+
+
+@app.get("/api/long/pending")
+def long_pending():
+    return longvideo.pending_jobs()
+
+
+@app.post("/api/long/resume/{job_id}")
+def long_resume(job_id: str, req: dict = Body(default={})):
+    f = longvideo.jobs_dir() / Path(job_id).name / "proyecto.json"
+    if not f.exists():
+        raise HTTPException(404, "Proyecto no encontrado")
+    p = json.loads(f.read_text(encoding="utf-8"))
+    p["omitir_fallidas"] = bool(req.get("omitir_fallidas"))
+    return {"job": start_job(longvideo.make_long_video, p)}
+
+
+@app.delete("/api/long/{job_id}")
+def long_delete(job_id: str):
+    longvideo.delete_job(job_id)
+    return {"ok": True}
 
 
 # ------------------------------------------------------------------ editor de reels

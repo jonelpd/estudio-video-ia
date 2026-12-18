@@ -49,8 +49,27 @@ MODELS = {
 }
 
 
+# Precio aproximado en USD por segundo de video (fal.ai, diciembre 2026). Puede cambiar: es solo una estimación.
+PRICES = {
+    "muse2": {"*": 0.08},
+    "veo31": {"720p": (0.20, 0.40), "1080p": (0.20, 0.40)},  # (sin audio, con audio); 4K cuesta más
+    "seedance25": {"480p": 0.2205, "720p": 0.473, "1080p": 1.164, "4k": 1.84},
+}
+
+
+def price_per_second(model: str, quality: str, audio: bool) -> float | None:
+    t = PRICES.get(model)
+    if not t:
+        return None
+    v = t.get(quality, t.get("*"))
+    if isinstance(v, tuple):
+        v = v[1] if audio else v[0]
+    return v
+
+
 def listing() -> list[dict]:
-    return [{"id": k, **{x: v[x] for x in ("nombre", "desc", "duraciones", "calidades", "audio")}} for k, v in MODELS.items()]
+    return [{"id": k, **{x: v[x] for x in ("nombre", "desc", "duraciones", "calidades", "audio")},
+             "precios": PRICES.get(k, {})} for k, v in MODELS.items()]
 
 
 def available() -> bool:

@@ -272,3 +272,75 @@ def enhance_video_prompt(idea: str, fmt: str, duration: int) -> dict:
                 "aviso": "Mejora básica sin IA. Añade tu clave de Claude para prompts de director."}
     data = ask_json(PROMPT_SYSTEM, f"Idea: {idea}\nFormato: {fmt}\nDuración: {duration} segundos")
     return {"prompt": data.get("prompt", idea), "negativo": data.get("negativo", "")}
+
+
+# ------------------------------------------------------------------ VIDEO LARGO (hasta 30 min)
+LONG_OUTLINE_SYSTEM = """Eres guionista y director de cine. Planificas un video largo hecho con clips de IA
+hiperrealista (cada clip es una escena independiente de pocos segundos). Respondes SOLO con JSON:
+{"titulo": "...", "descripcion": "descripción para YouTube (3-5 líneas)", "hashtags": ["#..."],
+ "biblia": "EN INGLÉS: descripción visual fija que se repetirá en cada prompt para mantener coherencia: personajes (edad, cara, pelo, ropa exacta), lugares, época, paleta de color, estilo de cámara y de luz",
+ "actos": [{"resumen": "qué pasa en este tramo", "escenas": N}]}
+La suma de escenas de los actos debe ser exactamente el número pedido. Estructura con gancho, desarrollo y cierre."""
+
+LONG_SCENES_SYSTEM = """Eres director de fotografía. Escribes escenas consecutivas de un video largo hecho con clips
+de IA hiperrealista. Cada escena es UNA acción visual clara que cabe en un clip de la duración indicada.
+Mantén la continuidad con la escena anterior y respeta siempre la biblia visual.
+Respondes SOLO con JSON: {"escenas": [{"prompt": "EN INGLÉS, prompt cinematográfico autosuficiente: sujeto, acción, lugar, luz, lente, movimiento de cámara. Sin texto en pantalla.", "narracion": "texto en el idioma pedido que dirá el narrador en esta escena, o vacío"}]}"""
+
+
+def _chunks(total: int, size: int):
+    i = 0
+    while i < total:
+        yield i, min(size, total - i)
+        i += size
+
+
+def plan_long_video(idea: str, total_seconds: int, scene_seconds: int, fmt: str = "16:9",
+                    narration: bool = True, language: str = "español", progress=lambda p, m: None) -> dict:
+    """Divide un video largo en escenas (prompt + narración). Funciona para cientos de escenas."""
+    n = max(1, round(total_seconds / scene_seconds))
+    words = int(scene_seconds * 2.3)
+    if not available():
+        return _local_long_plan(idea, n, narration)
+    progress(0.0, "Planificando la historia")
+    outline = ask_json(LONG_OUTLINE_SYSTEM,
+                       f"Idea: {idea}\nDuración total: {total_seconds} s\nNúmero de escenas: {n} de {scene_seconds} s\n"
+                       f"Formato: {fmt}\nIdioma de títulos y narración: {language}")
+    acts = outline.get("actos") or [{"resumen": idea, "escenas": n}]
+    # asignar cada escena a su acto (corrige la suma si no cuadra)
+    plan_acts = []
+    for a in acts:
+        plan_acts += [a.get("resumen", "")] * max(1, int(a.get("escenas", 1)))
+    plan_acts = (plan_acts + [acts[-1].get("resumen", "")] * n)[:n]
+    bible = outline.get("biblia", "")
+    scenes = []
+    for start, size in _chunks(n, 20):
+        progress(0.1 + 0.9 * start / n, f"Escribiendo escenas {start + 1}–{start + size} de {n}")
+        prev = scenes[-1]["prompt"] if scenes else "(es el comienzo del video)"
+        tramo = "\n".join(f"Escena {start + k + 1}: tramo «{plan_acts[start + k]}»" for k in range(size))
+        data = ask_json(LONG_SCENES_SYSTEM,
+                        f"Idea general: {idea}\nBiblia visual: {bible}\nDuración de cada clip: {scene_seconds} s\n"
+                        f"Escena anterior: {prev}\nEscribe exactamente {size} escenas:\n{tramo}\n"
+                        + (f"Narración: unas {words} palabras por escena en {language}, que se entienda como un relato continuo."
+                           if narration else "Sin narración: deja 'narracion' vacío."))
+        got = data.get("escenas", [])[:size]
+        while len(got) < size:  # rellena si la IA devolvió menos
+            got.append({"prompt": got[-1]["prompt"] if got else idea, "narracion": ""})
+        scenes += [{"prompt": s.get("prompt", idea), "narracion": s.get("narracion", "") if narration else ""} for s in got]
+    return {"titulo": outline.get("titulo", idea[:70]), "descripcion": outline.get("descripcion", idea),
+            "hashtags": outline.get("hashtags", []), "biblia": bible, "escenas": scenes}
+
+
+def _local_long_plan(idea: str, n: int, narration: bool) -> dict:
+    shots = ["establishing wide aerial shot", "slow dolly-in medium shot", "close-up detail shot",
+             "tracking shot following the subject", "low-angle hero shot", "over-the-shoulder shot",
+             "handheld documentary shot", "slow-motion shot", "golden hour silhouette shot", "top-down drone shot"]
+    style = "Photorealistic, cinematic lighting, 35mm lens, shallow depth of field, natural colors, no text."
+    scenes = [{"prompt": f"{idea}. {shots[i % len(shots)].capitalize()}, part {i + 1} of {n}. {style}",
+               "narracion": ""} for i in range(n)]
+    words = re.findall(r"\w+", idea.lower())
+    return {"titulo": idea[:70], "descripcion": idea, "biblia": "",
+            "hashtags": ["#" + w for w in words if len(w) > 3][:5] + ["#IA", "#videoIA"],
+            "escenas": scenes,
+            "aviso": "Plan básico sin IA (mismas ideas con distintos planos de cámara). "
+                     "Añade tu clave de Claude para una historia real con narración, o edita las escenas a mano."}
